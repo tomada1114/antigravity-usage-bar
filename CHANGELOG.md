@@ -27,4 +27,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The template's example counter screen and frontmost-application example
 
-[Unreleased]: https://github.com/tomada1114/claude-usage-bar/commits/main
+[Unreleased]: https://github.com/tomada1114/antigravity-usage-bar/commits/main

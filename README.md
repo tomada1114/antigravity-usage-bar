@@ -1,10 +1,10 @@
-# claude-usage-bar
+# antigravity-usage-bar
 
-[![CI](https://github.com/tomada1114/claude-usage-bar/actions/workflows/ci.yml/badge.svg)](https://github.com/tomada1114/claude-usage-bar/actions/workflows/ci.yml)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/tomada1114/claude-usage-bar/badge)](https://scorecard.dev/viewer/?uri=github.com/tomada1114/claude-usage-bar)
+[![CI](https://github.com/tomada1114/antigravity-usage-bar/actions/workflows/ci.yml/badge.svg)](https://github.com/tomada1114/antigravity-usage-bar/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/tomada1114/antigravity-usage-bar/badge)](https://scorecard.dev/viewer/?uri=github.com/tomada1114/antigravity-usage-bar)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-ClaudeUsageBar is a macOS menu-bar app that shows your Claude Code **weekly usage
+AntigravityUsageBar is a macOS menu-bar app that shows your Claude Code **weekly usage
 limit** as a number in the menu bar — `76` means 76% of this week's limit is used.
 The menu can switch the number to the five-hour limit instead. Click it for the details
 (the Fable line appears only when your plan has a Fable limit):
@@ -24,7 +24,7 @@ Show in Menu Bar
     5-hour
 ─────────────
 Updated 14:05
-Quit ClaudeUsageBar   ⌘Q
+Quit AntigravityUsageBar   ⌘Q
 ```
 
 The number sits inside the outline of Clawd, Claude Code's pixel mascot, which follows
@@ -47,15 +47,15 @@ or it answered with something unexpected.
 ## Build and run
 
 ```bash
-git clone https://github.com/tomada1114/claude-usage-bar.git
-cd claude-usage-bar
+git clone https://github.com/tomada1114/antigravity-usage-bar.git
+cd antigravity-usage-bar
 mise trust     # approve mise.toml once — mise refuses untrusted configs
 just install   # pinned tools via mise + git hooks + xcodegen generate
 just run       # build (Debug) and launch; the badge appears in the menu bar
 ```
 
 `just logs` streams the app's log (the `usage` category says whether each refresh
-succeeded, and why not). Quit from the menu, or `pkill -x ClaudeUsageBar`.
+succeeded, and why not). Quit from the menu, or `pkill -x AntigravityUsageBar`.
 
 The app runs without the App Sandbox, so it can run `/usr/bin/security` and reach
 the usage endpoint; [ADR-0002](docs/architecture/adr/0002-sandbox-posture.md) records
@@ -163,16 +163,16 @@ away from if that ever matters.
 ### Why a thin app shell + local Swift package?
 
 `App/` contains only the `@main` entry point and resources. Everything real
-lives in `Packages/ClaudeUsageBarKit`, so tests run with plain `swift test` — no
+lives in `Packages/AntigravityUsageBarKit`, so tests run with plain `swift test` — no
 simulator, no signing, no Xcode project required. Precedent: pointfreeco's
 isowords.
 
 ### Why the Core/UI/Platform split and a coverage floor on Core only?
 
-`ClaudeUsageBarCore` holds all logic and never imports a UI or OS-integration framework
+`AntigravityUsageBarCore` holds all logic and never imports a UI or OS-integration framework
 (SwiftUI, AppKit, UIKit, Cocoa, ApplicationServices, Carbon, ServiceManagement —
-a lint rule and a test both enforce it); `ClaudeUsageBarUI` holds thin
-views; `ClaudeUsageBarPlatform` holds the adapters that do talk to the OS, each behind a
+a lint rule and a test both enforce it); `AntigravityUsageBarUI` holds thin
+views; `AntigravityUsageBarPlatform` holds the adapters that do talk to the OS, each behind a
 protocol Core declares, so a test can substitute a fake and `App/` decides which
 implementation the app gets (`docs/architecture.md`). The 80% line-coverage and 75%
 function-coverage floors apply to Core only — that is what makes a
@@ -186,7 +186,7 @@ no test calls cannot hide under the line floor.
 User-facing wording is a decision like any other, so it lives where the
 coverage floor sees it: Core view models return `LocalizedStringResource`
 (Foundation, not a UI framework), and the one `Localizable.xcstrings` sits in
-`ClaudeUsageBarCore` beside them. Views render those resources and carry no literal of
+`AntigravityUsageBarCore` beside them. Views render those resources and carry no literal of
 their own, because a SwiftUI literal is looked up in the app's main bundle, not
 the package's. The template ships English alone — `defaultLocalization: "en"`
 and one catalog — since a second language makes every later string owe a

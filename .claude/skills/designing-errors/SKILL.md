@@ -2,9 +2,9 @@
 name: designing-errors
 description: >
   Covers how errors are designed in this Swift 6 repository: error enums declared in
-  ClaudeUsageBarCore, typed throws(SomeError) versus plain throws, what an error payload and an
+  AntigravityUsageBarCore, typed throws(SomeError) versus plain throws, what an error payload and an
   AppLog (os.Logger) message may carry, propagating CancellationError instead of
-  swallowing it, and how a ClaudeUsageBarPlatform adapter maps OSStatus, NSError, or AXError into
+  swallowing it, and how a AntigravityUsageBarPlatform adapter maps OSStatus, NSError, or AXError into
   a Core error. Use when adding or changing an Error type, a throwing function or port,
   a do/catch, a Task that can be cancelled, or an adapter that calls a failing OS API.
 ---
@@ -20,10 +20,10 @@ Logging); the error-path test rule (`.claude/rules/testing.md` › What to Test)
 
 ## Where an error type lives
 
-- Declare every error a caller can observe in `ClaudeUsageBarCore`, next to the port or model
+- Declare every error a caller can observe in `AntigravityUsageBarCore`, next to the port or model
   that throws it — `UsageError.swift` holds the one error every usage port throws.
-  `ClaudeUsageBarUI` and `App/` switch on it, and a Core test's fake throws it, so it cannot
-  live in `ClaudeUsageBarPlatform` (Core never imports Platform).
+  `AntigravityUsageBarUI` and `App/` switch on it, and a Core test's fake throws it, so it cannot
+  live in `AntigravityUsageBarPlatform` (Core never imports Platform).
 - One `enum` per failure domain, `Error, Equatable, Sendable`. Cases name what went
   wrong for the caller (`.notSignedIn`, `.tokenExpired`), not which API failed.
 - Payloads carry only what a caller needs to decide, and are `Sendable` values:
@@ -31,7 +31,7 @@ Logging); the error-path test rule (`.claude/rules/testing.md` › What to Test)
   underlying `any Error` — those are not `Equatable`, often not `Sendable`, and leak
   the adapter's mechanism into Core.
 
-`UsageError` (`Packages/ClaudeUsageBarKit/Sources/ClaudeUsageBarCore/UsageError.swift`) is the
+`UsageError` (`Packages/AntigravityUsageBarKit/Sources/AntigravityUsageBarCore/UsageError.swift`) is the
 worked example; abridged:
 
 ```swift
@@ -137,7 +137,7 @@ do {
 The adapter translates, never decides (`AGENTS.md` › Architecture). Mapping an OS
 error to a Core case is translation; choosing what the app does about it is Core's.
 
-- Convert at the call site, inside `ClaudeUsageBarPlatform`, into the Core enum the port
+- Convert at the call site, inside `AntigravityUsageBarPlatform`, into the Core enum the port
   declares. Nothing OS-typed crosses the port.
 - An exit status or `OSStatus` (an `Int32`): compare against the named constants you
   handle; pass any other status through in a code-carrying case — never success as an
@@ -151,7 +151,7 @@ error to a Core case is translation; choosing what the app does about it is Core
 - Log the raw code in the adapter only if Core cannot, and with `privacy: .public`.
 
 `SecurityCLITokenProvider.accessToken()`
-(`Packages/ClaudeUsageBarKit/Sources/ClaudeUsageBarPlatform/SecurityCLITokenProvider.swift`)
+(`Packages/AntigravityUsageBarKit/Sources/AntigravityUsageBarPlatform/SecurityCLITokenProvider.swift`)
 maps the `security` tool's exit status — `errSecItemNotFound` truncated to its low byte,
 44 — and nothing else:
 
@@ -172,13 +172,13 @@ What an HTTP status means is not an OS error at all, so `URLSessionUsageFetcher`
 any status back untouched and `UsageResponse.snapshot()` decides in Core that 401 and 403
 are `.tokenExpired`.
 
-A test in `Tests/ClaudeUsageBarPlatformTests` checks this mapping against the real OS under
+A test in `Tests/AntigravityUsageBarPlatformTests` checks this mapping against the real OS under
 `.requiresLocalMachine`; a Core test checks the decision with a fake that throws each
 Core case.
 
 ## Checklist
 
-- The error enum is in `ClaudeUsageBarCore`, `Error, Equatable, Sendable`, with value payloads.
+- The error enum is in `AntigravityUsageBarCore`, `Error, Equatable, Sendable`, with value payloads.
 - `throws(E)` only where a caller switches on `E`; plain `throws` otherwise.
 - No user content in a payload; logs use `AppLog` with explicit privacy.
 - `CancellationError` is rethrown, never logged or mapped to a failure.

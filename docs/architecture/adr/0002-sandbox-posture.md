@@ -6,7 +6,7 @@
 
 ## Context
 
-The template ships `App/ClaudeUsageBar.entitlements` with `com.apple.security.app-sandbox`
+The template ships `App/AntigravityUsageBar.entitlements` with `com.apple.security.app-sandbox`
 on and nothing else. [ADR-0003](0003-usage-data-source.md) makes the app do two things
 that sandbox does not allow as shipped:
 

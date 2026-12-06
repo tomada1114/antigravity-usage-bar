@@ -9,13 +9,13 @@ paths:
 Three kinds of test, split by what is under test:
 
 - **A decision → a Core test with a fake.** Anything that branches, clamps, formats, or
-  remembers lives in `ClaudeUsageBarCore` and is tested in `Tests/ClaudeUsageBarCoreTests` against a fake
+  remembers lives in `AntigravityUsageBarCore` and is tested in `Tests/AntigravityUsageBarCoreTests` against a fake
   of the port (see "Fakes, not mocks" below). These run in CI on every push and are what
   the 80% line- and 75% function-coverage floors measure. This is the default: if an adapter looks like it
   needs a test for a decision, move the decision into Core instead.
 - **Translation to or from the OS → a local-machine test.** Whether `NSWorkspace`, an
   event tap, or the accessibility API really answers what the adapter assumes can only
-  be checked against the real OS. Those tests live in `Tests/ClaudeUsageBarPlatformTests`, every
+  be checked against the real OS. Those tests live in `Tests/AntigravityUsageBarPlatformTests`, every
   suite carries the `.requiresLocalMachine` trait, and a human runs them with
   `just test-local`. CI cannot: a runner has no logged-in GUI session and cannot be
   granted Accessibility, Input Monitoring, or Screen Recording. So they are reported as
@@ -47,11 +47,11 @@ reading as a broken adapter.
 - Use `@Test(arguments:)` for input/output variations; don't copy-paste test bodies
 - Group related tests in a `@Suite`; annotate `@MainActor` suites that touch view models
 - TDD is required: write the failing test first, then implement to green
-- Plain `import ClaudeUsageBarCore`, never `@testable import`: a Core test exercises the public API
+- Plain `import AntigravityUsageBarCore`, never `@testable import`: a Core test exercises the public API
   the rest of the app calls, so an internal can be renamed without touching a test. A
   test that seems to need an internal is either testing a detail (test the behavior it
   produces) or has found a declaration another module legitimately needs — make that
-  `package`, which every target in `Packages/ClaudeUsageBarKit` sees (`swift.md` › Access Control)
+  `package`, which every target in `Packages/AntigravityUsageBarKit` sees (`swift.md` › Access Control)
 
 ## What to Test
 
@@ -71,9 +71,9 @@ formula shares, where `UsageWindowTests`' case table pairing `75.5` with `76` do
 
 ## Fakes, not mocks
 
-A port declared in `ClaudeUsageBarCore` (a `Sendable` protocol whose adapter lives in
-`ClaudeUsageBarPlatform`) is substituted in tests by a **fake**, never a mock. A fake is a real,
-working implementation of the protocol that lives in `Tests/ClaudeUsageBarTestSupport`, answers
+A port declared in `AntigravityUsageBarCore` (a `Sendable` protocol whose adapter lives in
+`AntigravityUsageBarPlatform`) is substituted in tests by a **fake**, never a mock. A fake is a real,
+working implementation of the protocol that lives in `Tests/AntigravityUsageBarTestSupport`, answers
 from data the test hands it, and records what it was asked in a plain value — a call
 count, or the arguments it received — which the test reads afterwards with `#expect`.
 It declares no expectations up front, verifies nothing itself, and needs no framework:
@@ -94,8 +94,8 @@ protocol, not over either implementation, and every clause it checks is one the 
 `///` states (add the clause there first). `OAuthTokenProviding` is the worked example,
 and `UsageFetching` follows the same shape:
 
-- The fakes and one contract function per port live in the `ClaudeUsageBarTestSupport` target
-  (`Tests/ClaudeUsageBarTestSupport`), which both test targets depend on — never one test target
+- The fakes and one contract function per port live in the `AntigravityUsageBarTestSupport` target
+  (`Tests/AntigravityUsageBarTestSupport`), which both test targets depend on — never one test target
   depending on another. It is test code: no product exports it, and
   `ArchitectureBoundaryTests` fails if a shipped module imports it.
 - `OAuthTokenProvidingContract.check(_:)` takes `some OAuthTokenProviding` and asserts
@@ -104,9 +104,9 @@ and `UsageFetching` follows the same shape:
   throw. Its `violations(of:)` returns what `check(_:)` asserts on, so a Core test hands
   it a provider that breaks a clause and sees the contract report it — the proof the
   contract is not vacuous.
-- `OAuthTokenProvidingContractTests` in `ClaudeUsageBarCoreTests` runs it against the fake:
+- `OAuthTokenProvidingContractTests` in `AntigravityUsageBarCoreTests` runs it against the fake:
   CI runs it, so the fake cannot drift from the port.
-- `SecurityCLITokenProviderTests` in `ClaudeUsageBarPlatformTests`, a `.requiresLocalMachine`
+- `SecurityCLITokenProviderTests` in `AntigravityUsageBarPlatformTests`, a `.requiresLocalMachine`
   suite, runs the same function against `SecurityCLITokenProvider` beside its
   translation tests (`just test-local`).
 - A port whose one promise no test can observe needs no contract suite, and says why in
@@ -126,10 +126,10 @@ and `UsageFetching` follows the same shape:
 - No `sleep` or timing-based assertion in a unit test; that flakiness belongs to no one.
   When time must pass, the type under test takes a clock or a `Tuning` delay (how: the
   `designing-core-logic` skill › Inject time), and the test hands it a zero `Duration`
-  or a manually advanced test `Clock` kept in `Tests/ClaudeUsageBarCoreTests/`, then advances it —
+  or a manually advanced test `Clock` kept in `Tests/AntigravityUsageBarCoreTests/`, then advances it —
   never `Task.sleep` to wait for something to happen
 - A test that touches the file system gets its own directory:
-  `FileManager.default.temporaryDirectory.appending(path: "ClaudeUsageBarTests-\(UUID().uuidString)")`,
+  `FileManager.default.temporaryDirectory.appending(path: "AntigravityUsageBarTests-\(UUID().uuidString)")`,
   created in the test and removed in a `defer`. Never a fixed shared path, the checkout,
   or the home directory — parallel tests would collide, and a leftover file changes the
   next run

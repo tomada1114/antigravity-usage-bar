@@ -19,7 +19,7 @@ This ADR records that choice, the two Core ports it adds (`OAuthTokenProviding`,
   with no extra sign-in.
 - Never store, log, or send the token anywhere but `api.anthropic.com`.
 - Keep every decision (what a status or a body means, what the menu says) in
-  `ClaudeUsageBarCore`, where a test with a fake reaches it.
+  `AntigravityUsageBarCore`, where a test with a fake reaches it.
 - Put light, predictable load on an endpoint the app does not own.
 
 ## Considered options
@@ -60,7 +60,7 @@ Option 1.
   30-second `Tuning.requestTimeout`. A failure keeps the last good numbers on screen beside
   one line naming the failure.
 - **Ports.** `OAuthTokenProviding` and `UsageFetching` in Core, each with a fake and a
-  contract in `ClaudeUsageBarTestSupport`, checked against the real adapters by
+  contract in `AntigravityUsageBarTestSupport`, checked against the real adapters by
   `just test-local`.
 
 Option 2 lost because the app is not on the keychain item's access list, so the Security
