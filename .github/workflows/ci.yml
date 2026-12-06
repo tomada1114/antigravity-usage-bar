@@ -33,7 +33,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@e6a8b3978addb5a52f2b4cd9d91eafa7f0ab959d # v4.2.0
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         with:
           # XcodeGen/xcbeautify are macOS-only; install just the Linux-capable linters here.
           # just: scripts/checks/just-recipes-exist.sh (and its tests) call it.
@@ -67,7 +67,7 @@ jobs:
 
       - uses: ./.github/actions/select-xcode
 
-      - uses: jdx/mise-action@e6a8b3978addb5a52f2b4cd9d91eafa7f0ab959d # v4.2.0
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
 
       - name: Run tests with coverage floor
         run: scripts/coverage.sh
@@ -83,7 +83,7 @@ jobs:
 
       - uses: ./.github/actions/select-xcode
 
-      - uses: jdx/mise-action@e6a8b3978addb5a52f2b4cd9d91eafa7f0ab959d # v4.2.0
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
 
       - name: Build app (Debug)
         run: just build
