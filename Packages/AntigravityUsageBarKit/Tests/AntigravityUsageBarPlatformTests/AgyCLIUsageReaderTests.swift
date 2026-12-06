@@ -12,6 +12,16 @@ import Testing
 struct AgyCLIUsageReaderTests {
     static let timeout = Tuning.default.requestTimeout
 
+    /// One read as a `Result`, by hand: the async `Result` initializer is newer than the
+    /// Xcode CI pins.
+    static func result(of reader: AgyCLIUsageReader) async -> Result<UsageReport, UsageError> {
+        do throws(UsageError) {
+            return try await .success(reader.readUsage())
+        } catch {
+            return .failure(error)
+        }
+    }
+
     @Test
     func `the signed-in agy gives a snapshot with a Gemini weekly window`() async throws {
         let report = try await AgyCLIUsageReader(timeout: Self.timeout).readUsage()
@@ -59,7 +69,7 @@ struct AgyCLIUsageReaderTests {
         )
         let task = Task {
             withUnsafeCurrentTask { $0?.cancel() }
-            return await Result { () async throws(UsageError) in try await reader.readUsage() }
+            return await Self.result(of: reader)
         }
         let start = ContinuousClock.now
         let result = await task.value
@@ -76,9 +86,7 @@ struct AgyCLIUsageReaderTests {
             candidates: ["/bin/sleep"],
             arguments: ["10"],
         )
-        let task = Task { () async -> Result<UsageReport, UsageError> in
-            await Result { () async throws(UsageError) in try await reader.readUsage() }
-        }
+        let task = Task { await Self.result(of: reader) }
         try? await Task.sleep(for: .milliseconds(500))
         let start = ContinuousClock.now
         task.cancel()
