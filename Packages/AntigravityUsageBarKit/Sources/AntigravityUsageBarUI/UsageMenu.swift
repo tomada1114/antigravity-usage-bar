@@ -18,11 +18,21 @@ struct UsageMenuItems: View {
         if let fiveHourReset = presentation.fiveHourReset {
             Text(fiveHourReset)
         }
-        if let fableUsage = presentation.fableUsage {
+        let showsThirdParty = presentation.thirdPartyWeeklyUsage != nil
+            || presentation.thirdPartyFiveHourUsage != nil
+        if showsThirdParty {
             Divider()
-            Text(fableUsage)
-            if let fableReset = presentation.fableReset {
-                Text(fableReset)
+        }
+        if let thirdPartyWeeklyUsage = presentation.thirdPartyWeeklyUsage {
+            Text(thirdPartyWeeklyUsage)
+            if let thirdPartyWeeklyReset = presentation.thirdPartyWeeklyReset {
+                Text(thirdPartyWeeklyReset)
+            }
+        }
+        if let thirdPartyFiveHourUsage = presentation.thirdPartyFiveHourUsage {
+            Text(thirdPartyFiveHourUsage)
+            if let thirdPartyFiveHourReset = presentation.thirdPartyFiveHourReset {
+                Text(thirdPartyFiveHourReset)
             }
         }
         Divider()
@@ -54,7 +64,7 @@ private enum PreviewState {
     static let secondsPerHour = minutesPerHour * secondsPerMinute
     static let fiveHourPercent: Double = 19
     static let weeklyPercent: Double = 76
-    static let fablePercent: Double = 6
+    static let thirdPartyPercent: Double = 6
     static let hoursToFiveHourReset: TimeInterval = 2
     static let hoursToWeeklyReset: TimeInterval = 48
     static let minutesSinceStaleUpdate: TimeInterval = 10
@@ -67,8 +77,9 @@ private enum PreviewState {
             utilization: weeklyPercent,
             resetsAt: now.addingTimeInterval(hoursToWeeklyReset * secondsPerHour),
         ),
-        fable: UsageWindow(
-            utilization: fablePercent,
+        thirdPartyFiveHour: UsageWindow(utilization: 0, resetsAt: nil),
+        thirdPartyWeekly: UsageWindow(
+            utilization: thirdPartyPercent,
             resetsAt: now.addingTimeInterval(hoursToWeeklyReset * secondsPerHour),
         ),
     )
@@ -88,9 +99,9 @@ private enum PreviewState {
     }
 }
 
-/// The app's menu: the weekly, five-hour and (when the account has one) Fable usage, which of them
-/// the badge shows, why
-/// the last refresh failed if it did, when the numbers arrived, and Quit.
+/// The app's menu: the Gemini models' weekly and five-hour usage, the Claude and GPT
+/// models' when `agy` reports them, which Gemini window the badge shows, why the last
+/// refresh failed if it did, when the numbers arrived, and Quit.
 public struct UsageMenu: View {
     private let model: UsageMenuViewModel
 
@@ -115,7 +126,7 @@ public struct UsageMenu: View {
 #Preview("Stale numbers after a failure") {
     PreviewState.items(UsageState(
         snapshot: PreviewState.snapshot,
-        failure: .tokenExpired,
+        failure: .cliFailed(status: 1),
         lastUpdated: PreviewState.now
             .addingTimeInterval(-PreviewState.minutesSinceStaleUpdate * PreviewState
                 .secondsPerMinute),

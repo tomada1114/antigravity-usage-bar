@@ -13,13 +13,12 @@ public struct Tuning: Sendable, Equatable {
     )
 
     /// How long the menu bar waits between refreshes. One minute keeps the number
-    /// fresh enough for a weekly and a five-hour window while sending the undocumented
-    /// endpoint about 1,440 requests a day — the same order as Claude Code's own status
-    /// line refreshing while it runs.
+    /// fresh enough for a weekly and a five-hour window; each refresh runs `agy usage`
+    /// once, which takes about three seconds and one request of its own.
     public var refreshInterval: Duration
 
-    /// How long one request may take before it counts as unreachable. Shorter than the
-    /// refresh interval, so a hung request never overlaps the next refresh.
+    /// How long one `agy usage` run may take before it is stopped and counts as timed
+    /// out. Shorter than the refresh interval, so a hung run never overlaps the next one.
     public var requestTimeout: Duration
 
     public init(refreshInterval: Duration, requestTimeout: Duration) {

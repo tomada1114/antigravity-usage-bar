@@ -58,38 +58,39 @@ Apple-only frameworks such as Combine stay allowed, and so does Foundation — a
 Code that talks to the OS — the keychain, the network, `NSApplication`, accessibility, a
 Carbon hotkey, an event tap, an `NSPanel` overlay, a login item — lives in
 `AntigravityUsageBarPlatform`, never in Core, a view, or the shell. It is always the same five
-pieces. `OAuthTokenProviding` is the worked example to copy; `UsageFetching` /
-`URLSessionUsageFetcher` has the same five:
+pieces. `UsageReading` is the worked example to copy:
 
 1. **The port**, in Core — a `Sendable` protocol taking and returning value types Core
-   owns: `OAuthTokenProviding` in
-   `Packages/AntigravityUsageBarKit/Sources/AntigravityUsageBarCore/OAuthTokenProviding.swift`.
+   owns: `UsageReading` in
+   `Packages/AntigravityUsageBarKit/Sources/AntigravityUsageBarCore/UsageReading.swift`.
 2. **The adapter**, in Platform — the OS framework import, translating the OS answer into
-   the Core value and doing nothing else: `SecurityCLITokenProvider` in
-   `Packages/AntigravityUsageBarKit/Sources/AntigravityUsageBarPlatform/SecurityCLITokenProvider.swift`
-   maps `/usr/bin/security`'s exit status into a `UsageError` case and leaves parsing the
-   item's JSON to Core's `ClaudeCodeCredentials`.
+   the Core value and doing nothing else: `AgyCLIUsageReader` in
+   `Packages/AntigravityUsageBarKit/Sources/AntigravityUsageBarPlatform/AgyCLIUsageReader.swift`
+   runs `agy usage --json` through `Process`, maps a missing executable, a failed launch,
+   a timeout, and cancellation into `UsageError` cases, and hands the exit status,
+   standard output, and standard error back untouched in a `UsageReport`, leaving what
+   they mean to Core's `UsageReport.snapshot()`.
 3. **The fake**, in `AntigravityUsageBarTestSupport` — a real implementation answering from data the
    test hands it, used by the Core tests of whatever consumes the port
-   (`.claude/rules/testing.md` › Fakes, not mocks): `FakeOAuthTokenProvider` in
-   `Packages/AntigravityUsageBarKit/Tests/AntigravityUsageBarTestSupport/FakeOAuthTokenProvider.swift`.
+   (`.claude/rules/testing.md` › Fakes, not mocks): `FakeUsageReader` in
+   `Packages/AntigravityUsageBarKit/Tests/AntigravityUsageBarTestSupport/FakeUsageReader.swift`.
 4. **The local-machine test**, in `Packages/AntigravityUsageBarKit/Tests/AntigravityUsageBarPlatformTests` — the
    adapter against the *real* OS, which the fake by construction cannot check:
-   `SecurityCLITokenProviderTests` reads the login keychain through the real
-   `/usr/bin/security`. Every suite there carries the `.requiresLocalMachine` trait, so it
+   `AgyCLIUsageReaderTests` runs the signed-in `agy` on this Mac, and a nonexistent
+   path, `/usr/bin/false`, and `/bin/sleep` for the missing, failing, and hanging cases. Every suite there carries the `.requiresLocalMachine` trait, so it
    runs only with `RUN_LOCAL_MACHINE_TESTS=1` — what `just test-local` sets — and is
    reported as *skipped* under `just test` and in CI. It has to be: a runner has no
    logged-in GUI session, cannot be granted Accessibility, Input Monitoring, or Screen
-   Recording, and has no Claude Code sign-in in its keychain, so such a test could only
+   Recording, and has no `agy` installed and signed in, so such a test could only
    ever fail there. A skip is the honest outcome, and a human runs `just test-local` when
    an adapter changes and puts the output in the pull request
    (`.claude/rules/testing.md` › Where a Test Goes).
 5. **The contract suite**, in `AntigravityUsageBarTestSupport` — one function over the protocol that
    checks every promise the port's `///` states, so the fake cannot quietly promise
-   something the adapter does not: `OAuthTokenProvidingContract` in
-   `Packages/AntigravityUsageBarKit/Tests/AntigravityUsageBarTestSupport/OAuthTokenProvidingContract.swift`.
-   `OAuthTokenProvidingContractTests` in `AntigravityUsageBarCoreTests` runs it against the fake on
-   every `just test` and in CI, and `SecurityCLITokenProviderTests` runs the same
+   something the adapter does not: `UsageReadingContract` in
+   `Packages/AntigravityUsageBarKit/Tests/AntigravityUsageBarTestSupport/UsageReadingContract.swift`.
+   `UsageReadingContractTests` in `AntigravityUsageBarCoreTests` runs it against the fake on
+   every `just test` and in CI, and `AgyCLIUsageReaderTests` runs the same
    function against the adapter under `.requiresLocalMachine` (`just test-local`)
    (`.claude/rules/testing.md` › One Contract Suite per Port).
 
@@ -135,9 +136,8 @@ anything user-derived, and never `print`/`debugPrint`/`NSLog` under `Sources/` o
 (`.swiftlint.yml`'s `no_print_in_sources` rejects them) — are in
 `.claude/rules/swift.md` › Logging. `UsageMenuViewModel.refresh()` is the worked
 example: it logs a success at `.info` and a failed refresh's `UsageError` `.public` at
-`.error` — every case is a fixed name and at most a status code — and never the token
-or a response body, which `UsageError` cannot carry and `OAuthAccessToken` describes as
-`<redacted>`.
+`.error` — every case is a fixed name and at most a status code — and never anything `agy`
+printed, which `UsageError` cannot carry and `UsageReport` never logs.
 
 ## Where new code goes
 

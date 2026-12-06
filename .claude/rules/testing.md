@@ -77,7 +77,7 @@ working implementation of the protocol that lives in `Tests/AntigravityUsageBarT
 from data the test hands it, and records what it was asked in a plain value — a call
 count, or the arguments it received — which the test reads afterwards with `#expect`.
 It declares no expectations up front, verifies nothing itself, and needs no framework:
-`FakeOAuthTokenProvider.swift` and `FakeUsageFetcher.swift` there are the worked
+`FakeUsageReader.swift` and `FakeApplicationTerminator.swift` there are the worked
 examples to copy. It is `package`,
 not `public`, and `Sendable` the honest way — a lock around what it records, never
 `@unchecked Sendable`. Every test of a given port uses that one fake, so the port's test-time
@@ -91,23 +91,23 @@ produced, not on the interaction that produced it.
 A fake stands in for the adapter only while both keep the port's promises, so those
 promises are asserted once, against both. The contract suite is a function over the
 protocol, not over either implementation, and every clause it checks is one the port's
-`///` states (add the clause there first). `OAuthTokenProviding` is the worked example,
-and `UsageFetching` follows the same shape:
+`///` states (add the clause there first). `UsageReading` is the worked example:
 
 - The fakes and one contract function per port live in the `AntigravityUsageBarTestSupport` target
   (`Tests/AntigravityUsageBarTestSupport`), which both test targets depend on — never one test target
   depending on another. It is test code: no product exports it, and
   `ArchitectureBoundaryTests` fails if a shipped module imports it.
-- `OAuthTokenProvidingContract.check(_:)` takes `some OAuthTokenProviding` and asserts
-  with `#expect`, asking more than once, that every token it answers is non-blank and
-  that it throws only the errors about reading the token — never one only a fetch may
-  throw. Its `violations(of:)` returns what `check(_:)` asserts on, so a Core test hands
-  it a provider that breaks a clause and sees the contract report it — the proof the
-  contract is not vacuous.
-- `OAuthTokenProvidingContractTests` in `AntigravityUsageBarCoreTests` runs it against the fake:
+- `UsageReadingContract.check(_:)` takes `some UsageReading` and asserts with
+  `#expect`, asking more than once, that any exit status comes back as a report and
+  that it throws only the errors about getting no answer at all (`.cliNotFound`,
+  `.cliFailed(status: nil)`, `.timedOut`, `.cancelled`) — never one only
+  `UsageReport.snapshot()` decides. Its `violations(of:)` returns what `check(_:)`
+  asserts on, so a Core test hands it a reader that breaks a clause and sees the
+  contract report it — the proof the contract is not vacuous.
+- `UsageReadingContractTests` in `AntigravityUsageBarCoreTests` runs it against the fake:
   CI runs it, so the fake cannot drift from the port.
-- `SecurityCLITokenProviderTests` in `AntigravityUsageBarPlatformTests`, a `.requiresLocalMachine`
-  suite, runs the same function against `SecurityCLITokenProvider` beside its
+- `AgyCLIUsageReaderTests` in `AntigravityUsageBarPlatformTests`, a `.requiresLocalMachine`
+  suite, runs the same function against `AgyCLIUsageReader` beside its
   translation tests (`just test-local`).
 - A port whose one promise no test can observe needs no contract suite, and says why in
   its `///`: `ApplicationTerminating` promises that the process ends.

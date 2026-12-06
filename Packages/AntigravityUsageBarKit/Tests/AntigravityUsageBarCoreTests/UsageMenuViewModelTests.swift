@@ -9,52 +9,46 @@ import Testing
 @Suite("UsageMenuViewModel")
 struct UsageMenuViewModelTests {
     struct Harness {
-        let tokens: FakeOAuthTokenProvider
-        let fetcher: FakeUsageFetcher
+        let reader: FakeUsageReader
         let terminator = FakeApplicationTerminator()
 
         var ports: UsageMenuViewModel.Ports {
-            UsageMenuViewModel.Ports(
-                tokenProvider: tokens,
-                usageFetcher: fetcher,
-                terminator: terminator,
-            )
+            UsageMenuViewModel.Ports(usageReader: reader, terminator: terminator)
         }
     }
 
-    static let token = OAuthAccessToken("token")
     static let fixedNow = Date(timeIntervalSince1970: 1_790_769_600)
-    static let body = Data(#"{"seven_day":{"utilization":76},"five_hour":{"utilization":19}}"#.utf8)
+    static let weeklyRemaining = 0.24
+    static let fiveHourRemaining = 0.81
+    static let output = Data("""
+    {"status":"SUCCESS","command":{"data":{"groups":[{"buckets":[\
+    {"id":"gemini-weekly","remaining_fraction":\(weeklyRemaining)},\
+    {"id":"gemini-5h","remaining_fraction":\(fiveHourRemaining)}]}]}}}
+    """.utf8)
+    static let report = UsageReport(exitStatus: 0, output: output)
     static let snapshot = UsageSnapshot(
-        fiveHour: UsageWindow(utilization: 19, resetsAt: nil),
-        sevenDay: UsageWindow(utilization: 76, resetsAt: nil),
+        fiveHour: UsageWindow(utilization: (1 - fiveHourRemaining) * 100, resetsAt: nil),
+        sevenDay: UsageWindow(utilization: (1 - weeklyRemaining) * 100, resetsAt: nil),
     )
 
-    static let okTokens: [Result<OAuthAccessToken, UsageError>] = [.success(token)]
-    static let okResponses: [Result<UsageResponse, UsageError>] = [
-        .success(UsageResponse(statusCode: 200, body: body)),
-    ]
-
-    static func harness(
-        tokens: [Result<OAuthAccessToken, UsageError>],
-        responses: [Result<UsageResponse, UsageError>],
-    ) -> Harness {
-        Harness(
-            tokens: FakeOAuthTokenProvider(answering: tokens),
-            fetcher: FakeUsageFetcher(answering: responses),
-        )
+    static func harness(_ answers: [Result<UsageReport, UsageError>]) -> Harness {
+        Harness(reader: FakeUsageReader(answering: answers))
     }
 
     static func harness() -> Harness {
-        harness(tokens: okTokens, responses: okResponses)
+        harness([.success(report)])
     }
 
-    static func harness(tokens: [Result<OAuthAccessToken, UsageError>]) -> Harness {
-        harness(tokens: tokens, responses: okResponses)
+    static func model(_ harness: Harness) -> UsageMenuViewModel {
+        model(harness, clock: ContinuousClock(), tuning: .default)
     }
 
-    static func harness(responses: [Result<UsageResponse, UsageError>]) -> Harness {
-        harness(tokens: okTokens, responses: responses)
+    static func model(_ harness: Harness, clock: any Clock<Duration>) -> UsageMenuViewModel {
+        model(harness, clock: clock, tuning: .default)
+    }
+
+    static func model(_ harness: Harness, tuning: Tuning) -> UsageMenuViewModel {
+        model(harness, clock: ContinuousClock(), tuning: tuning)
     }
 
     static func model(
@@ -71,18 +65,6 @@ struct UsageMenuViewModelTests {
         )
     }
 
-    static func model(_ harness: Harness) -> UsageMenuViewModel {
-        model(harness, clock: ContinuousClock(), tuning: .default)
-    }
-
-    static func model(_ harness: Harness, clock: any Clock<Duration>) -> UsageMenuViewModel {
-        model(harness, clock: clock, tuning: .default)
-    }
-
-    static func model(_ harness: Harness, tuning: Tuning) -> UsageMenuViewModel {
-        model(harness, clock: ContinuousClock(), tuning: tuning)
-    }
-
     // MARK: - Refresh
 
     @Test
@@ -90,8 +72,8 @@ struct UsageMenuViewModelTests {
         let harness = Self.harness()
         let model = Self.model(harness)
         #expect(model.state == UsageState())
-        #expect(harness.tokens.callCount == 0)
-        #expect(harness.fetcher.callCount == 0)
+        #expect(harness.reader.callCount == 0)
+        #expect(harness.terminator.terminateCount == 0)
     }
 
     @Test
@@ -104,63 +86,56 @@ struct UsageMenuViewModelTests {
             failure: nil,
             lastUpdated: Self.fixedNow,
         ))
-        #expect(harness.fetcher.receivedTokens == [Self.token])
+        #expect(model.state.snapshot?.sevenDay?.percent == 76)
+        #expect(harness.reader.callCount == 1)
     }
 
-    @Test(arguments: [UsageError.notSignedIn, .credentialsUnreadable(status: 36)])
-    func `a token failure is published and no request is sent`(error: UsageError) async {
-        let harness = Self.harness(tokens: [.failure(error)])
-        let model = Self.model(harness)
+    @Test(arguments: [UsageError.cliNotFound, .timedOut, .notSignedIn, .cliFailed(status: nil)])
+    func `a reader error is published`(error: UsageError) async {
+        let model = Self.model(Self.harness([.failure(error)]))
         await model.refresh()
         #expect(model.state == UsageState(snapshot: nil, failure: error, lastUpdated: nil))
-        #expect(harness.fetcher.callCount == 0)
     }
 
     @Test(arguments: [
-        (Result<UsageResponse, UsageError>.failure(.unreachable), UsageError.unreachable),
-        (.success(UsageResponse(statusCode: 401, body: Data())), .tokenExpired),
         (
-            .success(UsageResponse(statusCode: 500, body: Data())),
-            .unexpectedResponse(statusCode: 500),
+            UsageReport(exitStatus: 1, output: Data(), errorOutput: Data("Please sign in".utf8)),
+            UsageError.notSignedIn,
         ),
         (
-            .success(UsageResponse(statusCode: 200, body: Data("oops".utf8))),
-            .unexpectedResponse(statusCode: 200),
+            UsageReport(exitStatus: 1, output: Data(), errorOutput: Data("network".utf8)),
+            .cliFailed(status: 1),
         ),
+        (UsageReport(exitStatus: 0, output: Data("oops".utf8)), .unexpectedOutput),
     ])
-    func `a fetch failure is published`(
-        answer: Result<UsageResponse, UsageError>,
+    func `a report that is not usage is published as its failure`(
+        report: UsageReport,
         expected: UsageError,
     ) async {
-        let model = Self.model(Self.harness(responses: [answer]))
+        let model = Self.model(Self.harness([.success(report)]))
         await model.refresh()
         #expect(model.state.failure == expected)
         #expect(model.state.snapshot == nil)
+        #expect(model.state.lastUpdated == nil)
     }
 
     @Test
     func `a failure after a success keeps the last good numbers and their time`() async {
-        let model = Self.model(Self.harness(responses: [
-            .success(UsageResponse(statusCode: 200, body: Self.body)),
-            .failure(.unreachable),
-        ]))
+        let model = Self.model(Self.harness([.success(Self.report), .failure(.timedOut)]))
         await model.refresh()
         await model.refresh()
         #expect(model.state == UsageState(
             snapshot: Self.snapshot,
-            failure: .unreachable,
+            failure: .timedOut,
             lastUpdated: Self.fixedNow,
         ))
     }
 
     @Test
     func `a success after a failure clears the failure`() async {
-        let model = Self.model(Self.harness(responses: [
-            .failure(.unreachable),
-            .success(UsageResponse(statusCode: 200, body: Self.body)),
-        ]))
+        let model = Self.model(Self.harness([.failure(.timedOut), .success(Self.report)]))
         await model.refresh()
-        #expect(model.state.failure == .unreachable)
+        #expect(model.state.failure == .timedOut)
         await model.refresh()
         #expect(model.state == UsageState(
             snapshot: Self.snapshot,
@@ -171,21 +146,18 @@ struct UsageMenuViewModelTests {
 
     @Test
     func `a cancelled refresh changes nothing`() async {
-        let harness = Self.harness(responses: [
-            .success(UsageResponse(statusCode: 200, body: Self.body)),
-            .failure(.cancelled),
-        ])
+        let harness = Self.harness([.success(Self.report), .failure(.cancelled)])
         let model = Self.model(harness)
         await model.refresh()
         let before = model.state
         await model.refresh()
         #expect(model.state == before)
-        #expect(harness.fetcher.callCount == 2)
+        #expect(harness.reader.callCount == 2)
     }
 
     @Test
-    func `a cancelled token read changes nothing either`() async {
-        let model = Self.model(Self.harness(tokens: [.failure(.cancelled)]))
+    func `a cancelled first refresh leaves the empty state`() async {
+        let model = Self.model(Self.harness([.failure(.cancelled)]))
         await model.refresh()
         #expect(model.state == UsageState())
     }
@@ -198,7 +170,7 @@ struct UsageMenuViewModelTests {
         let clock = StepClock(sleepsBeforeStopping: 2)
         let model = Self.model(harness, clock: clock)
         await model.run()
-        #expect(harness.fetcher.callCount == 3)
+        #expect(harness.reader.callCount == 3)
         #expect(clock.sleeps == [.seconds(60), .seconds(60), .seconds(60)])
     }
 
@@ -213,10 +185,10 @@ struct UsageMenuViewModelTests {
 
     @Test
     func `run keeps polling after a failed refresh`() async {
-        let harness = Self.harness(tokens: [.failure(.notSignedIn)])
+        let harness = Self.harness([.failure(.notSignedIn)])
         let model = Self.model(harness, clock: StepClock(sleepsBeforeStopping: 1))
         await model.run()
-        #expect(harness.tokens.callCount == 2)
+        #expect(harness.reader.callCount == 2)
     }
 
     @Test
@@ -227,7 +199,7 @@ struct UsageMenuViewModelTests {
         let second = model.startPolling()
         #expect(first == second)
         await first.value
-        #expect(harness.fetcher.callCount == 2)
+        #expect(harness.reader.callCount == 2)
     }
 
     @Test

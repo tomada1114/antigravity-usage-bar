@@ -57,16 +57,19 @@ public struct UsagePresentation: Sendable {
         guard let percent = weeklyPercent else {
             return LocalizedStringResource(
                 "badge.accessibility.unavailable",
-                defaultValue: "Claude weekly usage unavailable",
+                defaultValue: "Gemini weekly usage unavailable",
                 bundle: .module,
-                comment: "VoiceOver label for the menu bar item when the weekly usage is not known yet.",
+                comment: "VoiceOver label for the menu bar item when the Gemini models' weekly usage is not known yet.",
             )
         }
         return LocalizedStringResource(
             "badge.accessibility",
-            defaultValue: "Claude weekly usage \(percent) percent",
+            defaultValue: "Gemini weekly usage \(percent) percent",
             bundle: .module,
-            comment: "VoiceOver label for the menu bar item. The argument is the weekly usage, a whole percentage.",
+            comment: """
+            VoiceOver label for the menu bar item. The argument is the Gemini models' weekly usage, a whole \
+            percentage.
+            """,
         )
     }
 
@@ -74,84 +77,120 @@ public struct UsagePresentation: Sendable {
         guard let percent = fiveHourPercent else {
             return LocalizedStringResource(
                 "badge.accessibility.fiveHour.unavailable",
-                defaultValue: "Claude 5-hour usage unavailable",
+                defaultValue: "Gemini 5-hour usage unavailable",
                 bundle: .module,
-                comment: "VoiceOver label for the menu bar item when the five-hour usage is not known yet.",
+                comment: """
+                VoiceOver label for the menu bar item when the Gemini models' five-hour usage is not known yet.
+                """,
             )
         }
         return LocalizedStringResource(
             "badge.accessibility.fiveHour",
-            defaultValue: "Claude 5-hour usage \(percent) percent",
+            defaultValue: "Gemini 5-hour usage \(percent) percent",
             bundle: .module,
-            comment: "VoiceOver label for the menu bar item. The argument is the five-hour usage, a whole percentage.",
+            comment: """
+            VoiceOver label for the menu bar item. The argument is the Gemini models' five-hour usage, a whole \
+            percentage.
+            """,
         )
     }
 
-    /// The weekly window's line, such as `Weekly: 76%`.
+    /// The Gemini weekly window's line, such as `Gemini weekly: 76%`.
     public var weeklyUsage: LocalizedStringResource {
         guard let percent = weeklyPercent else {
             return LocalizedStringResource(
                 "menu.weekly.unavailable",
-                defaultValue: "Weekly: --",
+                defaultValue: "Gemini weekly: --",
                 bundle: .module,
-                comment: "Menu line for the weekly usage limit when its value is not known yet.",
+                comment: "Menu line for the Gemini models' weekly usage limit when its value is not known yet.",
             )
         }
         let value = formatter.percent(percent)
         return LocalizedStringResource(
             "menu.weekly",
-            defaultValue: "Weekly: \(value)",
+            defaultValue: "Gemini weekly: \(value)",
             bundle: .module,
-            comment: "Menu line for the weekly usage limit. The argument is a formatted percentage, such as 76%.",
+            comment: """
+            Menu line for the Gemini models' weekly usage limit. The argument is a formatted percentage, such as \
+            76%.
+            """,
         )
     }
 
-    /// When the weekly window resets, such as `Resets Wed 21:00`; `nil` when unknown.
+    /// When the Gemini weekly window resets, such as `Resets Wed 21:00`; `nil` when unknown.
     public var weeklyReset: LocalizedStringResource? {
         state.snapshot?.sevenDay?.resetsAt.map { Self.resets(formatter.weekdayAndTime($0)) }
     }
 
-    /// The five-hour window's line, such as `5-hour: 19%`.
+    /// The Gemini five-hour window's line, such as `Gemini 5-hour: 19%`.
     public var fiveHourUsage: LocalizedStringResource {
         guard let percent = fiveHourPercent else {
             return LocalizedStringResource(
                 "menu.fiveHour.unavailable",
-                defaultValue: "5-hour: --",
+                defaultValue: "Gemini 5-hour: --",
                 bundle: .module,
-                comment: "Menu line for the five-hour usage limit when its value is not known yet.",
+                comment: "Menu line for the Gemini models' five-hour usage limit when its value is not known yet.",
             )
         }
         let value = formatter.percent(percent)
         return LocalizedStringResource(
             "menu.fiveHour",
-            defaultValue: "5-hour: \(value)",
+            defaultValue: "Gemini 5-hour: \(value)",
             bundle: .module,
-            comment: "Menu line for the five-hour usage limit. The argument is a formatted percentage, such as 19%.",
+            comment: """
+            Menu line for the Gemini models' five-hour usage limit. The argument is a formatted percentage, such as \
+            19%.
+            """,
         )
     }
 
-    /// When the five-hour window resets, such as `Resets 22:00`; `nil` when unknown.
+    /// When the Gemini five-hour window resets, such as `Resets 22:00`; `nil` when unknown.
     public var fiveHourReset: LocalizedStringResource? {
         state.snapshot?.fiveHour?.resetsAt.map { Self.resets(formatter.time($0)) }
     }
 
-    /// The Fable weekly limit's line, such as `Fable: 6%`; `nil` when the account has no
-    /// Fable limit, so the menu shows no empty line for it.
-    public var fableUsage: LocalizedStringResource? {
-        state.snapshot?.fable.map { window in
+    /// The Claude and GPT models' weekly line, such as `Claude & GPT weekly: 6%`; `nil`
+    /// when `agy` reported no such window, so the menu shows no empty line for it.
+    public var thirdPartyWeeklyUsage: LocalizedStringResource? {
+        state.snapshot?.thirdPartyWeekly.map { window in
             let value = formatter.percent(window.percent)
             return LocalizedStringResource(
-                "menu.fable",
-                defaultValue: "Fable: \(value)",
+                "menu.thirdParty.weekly",
+                defaultValue: "Claude & GPT weekly: \(value)",
                 bundle: .module,
-                comment: "Menu line for the Fable weekly limit. The argument is a formatted percentage, such as 6%.",
+                comment: """
+                Menu line for the Claude and GPT models' shared weekly usage limit. The argument is a formatted \
+                percentage, such as 6%.
+                """,
             )
         }
     }
 
-    /// When the Fable limit resets, such as `Resets Wed 21:00`; `nil` when unknown.
-    public var fableReset: LocalizedStringResource? {
-        state.snapshot?.fable?.resetsAt.map { Self.resets(formatter.weekdayAndTime($0)) }
+    /// When the Claude and GPT weekly window resets; `nil` when unknown or not started.
+    public var thirdPartyWeeklyReset: LocalizedStringResource? {
+        state.snapshot?.thirdPartyWeekly?.resetsAt.map { Self.resets(formatter.weekdayAndTime($0)) }
+    }
+
+    /// The Claude and GPT models' five-hour line, such as `Claude & GPT 5-hour: 2%`; `nil`
+    /// when `agy` reported no such window.
+    public var thirdPartyFiveHourUsage: LocalizedStringResource? {
+        state.snapshot?.thirdPartyFiveHour.map { window in
+            let value = formatter.percent(window.percent)
+            return LocalizedStringResource(
+                "menu.thirdParty.fiveHour",
+                defaultValue: "Claude & GPT 5-hour: \(value)",
+                bundle: .module,
+                comment: """
+                Menu line for the Claude and GPT models' shared five-hour usage limit. The argument is a formatted \
+                percentage, such as 2%.
+                """,
+            )
+        }
+    }
+
+    /// When the Claude and GPT five-hour window resets; `nil` when unknown or not started.
+    public var thirdPartyFiveHourReset: LocalizedStringResource? {
+        state.snapshot?.thirdPartyFiveHour?.resetsAt.map { Self.resets(formatter.time($0)) }
     }
 
     /// Why the last refresh failed, or `nil` when it did not.
@@ -169,7 +208,7 @@ public struct UsagePresentation: Sendable {
             "menu.updated",
             defaultValue: "Updated \(time)",
             bundle: .module,
-            comment: "Menu line saying when the usage was last fetched. The argument is a time of day.",
+            comment: "Menu line saying when the usage was last read. The argument is a time of day.",
         )
     }
 
@@ -203,17 +242,17 @@ public struct UsagePresentation: Sendable {
         case .weekly:
             LocalizedStringResource(
                 "menu.badgeWindow.weekly",
-                defaultValue: "Weekly",
+                defaultValue: "Gemini Weekly",
                 bundle: .module,
-                comment: "Menu item that makes the menu bar show the weekly usage limit.",
+                comment: "Menu item that makes the menu bar show the Gemini models' weekly usage limit.",
             )
 
         case .fiveHour:
             LocalizedStringResource(
                 "menu.badgeWindow.fiveHour",
-                defaultValue: "5-hour",
+                defaultValue: "Gemini 5-hour",
                 bundle: .module,
-                comment: "Menu item that makes the menu bar show the five-hour usage limit.",
+                comment: "Menu item that makes the menu bar show the Gemini models' five-hour usage limit.",
             )
         }
     }

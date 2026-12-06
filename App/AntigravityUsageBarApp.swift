@@ -31,8 +31,7 @@ struct AntigravityUsageBarApp: App {
         let tuning = Tuning.default
         let model = UsageMenuViewModel(
             ports: UsageMenuViewModel.Ports(
-                tokenProvider: SecurityCLITokenProvider(),
-                usageFetcher: URLSessionUsageFetcher(timeout: tuning.requestTimeout),
+                usageReader: AgyCLIUsageReader(timeout: tuning.requestTimeout),
                 terminator: NSApplicationTerminator(),
             ),
             tuning: tuning,

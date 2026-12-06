@@ -4,43 +4,45 @@
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/tomada1114/antigravity-usage-bar/badge)](https://scorecard.dev/viewer/?uri=github.com/tomada1114/antigravity-usage-bar)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-AntigravityUsageBar is a macOS menu-bar app that shows your Claude Code **weekly usage
-limit** as a number in the menu bar — `76` means 76% of this week's limit is used.
-The menu can switch the number to the five-hour limit instead. Click it for the details
-(the Fable line appears only when your plan has a Fable limit):
+AntigravityUsageBar is a macOS menu-bar app that shows how much of your Google
+Antigravity **Gemini weekly quota** is used, as a number in the menu bar — `76` means
+76% of this week's quota is used. The menu can switch the number to the Gemini
+five-hour quota instead. Click it for the details, including the quota the Claude and
+GPT models share:
 
 ```text
-Weekly: 76%
+Gemini weekly: 76%
 Resets Wed 21:00
 ─────────────
-5-hour: 19%
+Gemini 5-hour: 19%
 Resets 22:00
 ─────────────
-Fable: 6%
+Claude & GPT weekly: 6%
 Resets Wed 21:00
+Claude & GPT 5-hour: 0%
 ─────────────
 Show in Menu Bar
-  ✓ Weekly
-    5-hour
+  ✓ Gemini Weekly
+    Gemini 5-hour
 ─────────────
 Updated 14:05
 Quit AntigravityUsageBar   ⌘Q
 ```
 
-The number sits inside the outline of Clawd, Claude Code's pixel mascot, which follows
-the menu bar's light, dark, and tinted appearance; it reads `--` until the first refresh
-succeeds. The weekly/five-hour choice lasts until the app quits; every launch starts on
-the weekly limit. The app refreshes at launch and every minute. When a refresh fails, the
-menu keeps the last good numbers and adds one line saying why: not signed in to Claude
-Code, sign-in expired (open Claude Code to renew it), the server could not be reached,
-or it answered with something unexpected.
+The number sits inside a thin rounded rectangle that follows the menu bar's light, dark,
+and tinted appearance; it reads `--` until the first refresh succeeds. A reset time is
+left out for a window nothing has been charged to yet. The weekly/five-hour choice lasts
+until the app quits; every launch starts on the weekly quota. The app refreshes at
+launch and every minute. When a refresh fails, the menu keeps the last good numbers and
+adds one line saying why: `agy` is not installed, not signed in (run `agy` to sign in),
+`agy` failed (for example while offline), took too long, or printed something
+unexpected.
 
 ## Requirements
 
 - macOS 14 or later.
-- [Claude Code](https://docs.anthropic.com/en/docs/claude-code) signed in on this Mac
-  with a Claude subscription, so its `Claude Code-credentials` item is in your login
-  keychain.
+- The Antigravity CLI, `agy`, installed at `~/.local/bin/agy`, `/opt/homebrew/bin/agy`,
+  or `/usr/local/bin/agy`, and signed in (`agy usage` prints your quota).
 - To build: Xcode 26.5+, [mise](https://mise.jdx.dev/), and [Just](https://just.systems)
   (`brew install mise just`).
 
@@ -57,36 +59,33 @@ just run       # build (Debug) and launch; the badge appears in the menu bar
 `just logs` streams the app's log (the `usage` category says whether each refresh
 succeeded, and why not). Quit from the menu, or `pkill -x AntigravityUsageBar`.
 
-The app runs without the App Sandbox, so it can run `/usr/bin/security` and reach
-the usage endpoint; [ADR-0002](docs/architecture/adr/0002-sandbox-posture.md) records
-why.
+The app runs without the App Sandbox, so it can run `agy` from your home folder;
+[ADR-0002](docs/architecture/adr/0002-sandbox-posture.md) and
+[ADR-0004](docs/architecture/adr/0004-agy-usage-data-source.md) record why.
 
 ## How it gets the numbers — and the caveat
 
-1. It runs `/usr/bin/security find-generic-password -s "Claude Code-credentials" -w`
-   and reads `claudeAiOauth.accessToken` from the JSON Claude Code keeps there.
-2. It sends `GET https://api.anthropic.com/api/oauth/usage` with that token and shows
-   the `seven_day` and `five_hour` utilization and reset times.
+1. It runs `agy usage --json` (stopping it after 30 seconds) from the first of the paths
+   above that exists.
+2. It reads the `gemini-weekly`, `gemini-5h`, `3p-weekly`, and `3p-5h` buckets and shows
+   `1 − remaining_fraction` as the percentage used, with each `reset_time`.
 
-**That endpoint is undocumented.** It is the one Claude Code itself uses; Anthropic does
-not publish it, and it can change or disappear without notice — the app would then show
-"Unexpected response from the usage server". The app never refreshes the token: when it
-expires, running Claude Code renews it. Details and alternatives:
-[ADR-0003](docs/architecture/adr/0003-usage-data-source.md).
+**That JSON is undocumented.** `agy` does not promise its layout, and a new version can
+change it — the app would then show "Unexpected output from agy" or drop a line. The app
+never signs in itself: when `agy` is signed out, running `agy` signs it back in. Details
+and alternatives: [ADR-0004](docs/architecture/adr/0004-agy-usage-data-source.md).
 
 ## Privacy
 
-- The token is read from your keychain on this Mac at each refresh and is sent only to
-  `api.anthropic.com`, in that one request. It is never written to disk, cached, or
-  logged; the type that carries it prints as `<redacted>`.
-- The app reads nothing else from the keychain item (the refresh token included), sends
-  no analytics, and keeps no state between launches.
+- The app never reads a credential: `agy` uses its own sign-in and makes its own request.
+- What `agy` prints is parsed in memory and never written to disk or logged. The app
+  sends no analytics and keeps no state between launches.
 
 ## Non-goals
 
-No colors or thresholds, notifications, other limits or model breakdowns, token refresh,
-manual refresh item, Windows or Linux build, or Mac App Store release. The full list, and
-where each decision is recorded, is `AGENTS.md` › Product.
+No colors or thresholds, notifications, other windows or model breakdowns, a sign-in of
+its own, manual refresh item, Windows or Linux build, or Mac App Store release. The full
+list, and where each decision is recorded, is `AGENTS.md` › Product.
 
 ## Development
 
@@ -95,7 +94,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and the pull request process, a
 
 ```bash
 just check        # verify-hooks → fmt → lint → test-scripts → check-harness → test → build
-just test-local   # the adapter tests against the real keychain and endpoint (needs Claude Code signed in)
+just test-local   # the adapter tests against the real agy (needs agy installed and signed in)
 just uitest       # the launch test: the status item and its Quit item
 just smoke        # Release build launches and stays alive
 ```

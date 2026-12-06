@@ -1,51 +1,86 @@
 import Foundation
 
 extension UsagePresentation {
+    private static var cliNotFoundLine: LocalizedStringResource {
+        LocalizedStringResource(
+            "failure.cliNotFound",
+            defaultValue: "The agy command isn’t installed",
+            bundle: .module,
+            comment: """
+            Menu line when the Antigravity command-line tool, agy, is not found on this Mac. agy is a command \
+            name; do not translate it.
+            """,
+        )
+    }
+
+    private static var notSignedInLine: LocalizedStringResource {
+        LocalizedStringResource(
+            "failure.notSignedIn",
+            defaultValue: "Not signed in — run agy in Terminal to sign in",
+            bundle: .module,
+            comment: """
+            Menu line when the Antigravity command-line tool, agy, has no signed-in account. agy is a command \
+            name; do not translate it.
+            """,
+        )
+    }
+
+    private static var cliFailedLine: LocalizedStringResource {
+        LocalizedStringResource(
+            "failure.cliFailed",
+            defaultValue: "Couldn’t get the usage from agy",
+            bundle: .module,
+            comment: """
+            Menu line when the agy command failed, for example while offline. agy is a command name; do not \
+            translate it.
+            """,
+        )
+    }
+
+    private static var timedOutLine: LocalizedStringResource {
+        LocalizedStringResource(
+            "failure.timedOut",
+            defaultValue: "agy took too long to answer",
+            bundle: .module,
+            comment: """
+            Menu line when the agy command did not finish in time and was stopped. agy is a command name; do not \
+            translate it.
+            """,
+        )
+    }
+
+    private static var unexpectedOutputLine: LocalizedStringResource {
+        LocalizedStringResource(
+            "failure.unexpectedOutput",
+            defaultValue: "Unexpected output from agy",
+            bundle: .module,
+            comment: """
+            Menu line when the agy command printed something the app cannot read. agy is a command name; do not \
+            translate it.
+            """,
+        )
+    }
+
     /// The menu line for `error`, or `nil` for a cancellation, which is not a failure.
     static func line(for error: UsageError) -> LocalizedStringResource? {
         switch error {
         case .cancelled:
             nil
 
+        case .cliNotFound:
+            cliNotFoundLine
+
         case .notSignedIn:
-            LocalizedStringResource(
-                "failure.notSignedIn",
-                defaultValue: "Not signed in to Claude Code",
-                bundle: .module,
-                comment: "Menu line when Claude Code's credentials are not in the keychain.",
-            )
+            notSignedInLine
 
-        case .credentialsUnreadable:
-            LocalizedStringResource(
-                "failure.credentialsUnreadable",
-                defaultValue: "Couldn’t read Claude Code’s sign-in from the keychain",
-                bundle: .module,
-                comment: "Menu line when the keychain item holding Claude Code's credentials could not be read.",
-            )
+        case .cliFailed:
+            cliFailedLine
 
-        case .tokenExpired:
-            LocalizedStringResource(
-                "failure.tokenExpired",
-                defaultValue: "Sign-in expired — open Claude Code to refresh it",
-                bundle: .module,
-                comment: "Menu line when the server rejects Claude Code's token. Running Claude Code renews it.",
-            )
+        case .timedOut:
+            timedOutLine
 
-        case .unreachable:
-            LocalizedStringResource(
-                "failure.unreachable",
-                defaultValue: "Couldn’t reach the usage server",
-                bundle: .module,
-                comment: "Menu line when the usage request got no answer: offline, or a timeout.",
-            )
-
-        case .unexpectedResponse:
-            LocalizedStringResource(
-                "failure.unexpectedResponse",
-                defaultValue: "Unexpected response from the usage server",
-                bundle: .module,
-                comment: "Menu line when the server answered with something the app cannot read.",
-            )
+        case .unexpectedOutput:
+            unexpectedOutputLine
         }
     }
 }

@@ -3,24 +3,23 @@
 ///
 /// Every port in the usage story throws exactly this type (`throws(UsageError)`), so the
 /// view model's `switch` over it is exhaustive and a new case is a compile error at each
-/// place that has to decide what it means. No case carries the token, a response body,
-/// or anything else read from the keychain or the network.
+/// place that has to decide what it means. No case carries the command's output or
+/// anything else `agy` printed.
 public enum UsageError: Error, Equatable, Sendable {
     /// The refresh was cancelled before it finished. Not a failure: the caller keeps
     /// whatever it showed before, and nothing is logged.
     case cancelled
-    /// The keychain item could not be read at all — the `security` tool could not run,
-    /// or failed for a reason other than a missing item. `status` is its exit status, or
-    /// `nil` when it never started; it is for logs only.
-    case credentialsUnreadable(status: Int32?)
-    /// Claude Code's keychain item is missing, or holds no access token.
+    /// `agy` could not be started (`status` is `nil`), or exited with a non-zero `status`
+    /// for a reason other than sign-in — offline, or a server error. `status` is for logs
+    /// only.
+    case cliFailed(status: Int32?)
+    /// No `agy` executable was found at any of ``AgyCLI/candidatePaths(home:)``.
+    case cliNotFound
+    /// `agy` ran but no account is signed in to it.
     case notSignedIn
-    /// The endpoint refused the token (HTTP 401 or 403). Claude Code refreshes its token
-    /// when it runs; this app never does.
-    case tokenExpired
-    /// An HTTP answer this app cannot use: an unexpected status, or a body that is not
-    /// the JSON object it expects. `statusCode` is `nil` when the answer was not HTTP.
-    case unexpectedResponse(statusCode: Int?)
-    /// The request never got an HTTP answer: offline, DNS, TLS, or a timeout.
-    case unreachable
+    /// `agy` did not finish within ``Tuning/requestTimeout`` and was stopped.
+    case timedOut
+    /// `agy` exited successfully but printed something other than the JSON object this
+    /// app expects.
+    case unexpectedOutput
 }

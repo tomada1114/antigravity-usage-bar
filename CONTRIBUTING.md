@@ -42,7 +42,7 @@ just check-harness
 just test
 
 # While iterating: run only the matching tests, with no coverage floor
-just test-fast UsageResponseTests
+just test-fast UsageReportTests
 
 # The adapter tests CI cannot run (real OS, local machine only) — run these by hand
 # whenever you change something under Sources/AntigravityUsageBarPlatform, and put the output in the PR
@@ -84,7 +84,7 @@ mise exec -- scripts/lint.sh
 mise exec -- scripts/tests/run.sh
 mise exec -- scripts/checks/run-all.sh
 scripts/coverage.sh
-(cd Packages/AntigravityUsageBarKit && swift test --filter UsageResponseTests)   # just test-fast UsageResponseTests
+(cd Packages/AntigravityUsageBarKit && swift test --filter UsageReportTests)   # just test-fast UsageReportTests
 (cd Packages/AntigravityUsageBarKit && RUN_LOCAL_MACHINE_TESTS=1 swift test --filter AntigravityUsageBarPlatformTests)  # just test-local
 mise exec -- xcodegen generate
 xcodebuild -project AntigravityUsageBar.xcodeproj -scheme AntigravityUsageBar -configuration Debug -derivedDataPath build/dev-derived-data build

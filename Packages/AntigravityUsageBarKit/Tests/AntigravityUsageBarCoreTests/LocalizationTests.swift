@@ -113,7 +113,8 @@ struct LocalizationTests {
                         utilization: 76,
                         resetsAt: Date(timeIntervalSince1970: 1_790_769_600),
                     ),
-                    fable: UsageWindow(utilization: 6, resetsAt: nil),
+                    thirdPartyFiveHour: UsageWindow(utilization: 2, resetsAt: nil),
+                    thirdPartyWeekly: UsageWindow(utilization: 6, resetsAt: nil),
                 ),
                 failure: nil,
                 lastUpdated: Date(timeIntervalSince1970: 1_790_690_700),
@@ -122,11 +123,11 @@ struct LocalizationTests {
         )
         let unknown = UsagePresentation(state: UsageState(), formatter: formatter)
         let failures: [UsageError] = [
+            .cliNotFound,
             .notSignedIn,
-            .credentialsUnreadable(status: nil),
-            .tokenExpired,
-            .unreachable,
-            .unexpectedResponse(statusCode: nil),
+            .cliFailed(status: 1),
+            .timedOut,
+            .unexpectedOutput,
         ]
         let failureCases = failures.compactMap { error in
             UsagePresentation(state: UsageState(failure: error), formatter: formatter).failure
@@ -134,7 +135,8 @@ struct LocalizationTests {
         }
         let optionalCases = [
             known.weeklyReset.map { Case(resource: $0, arguments: ["Wed 12:00"]) },
-            known.fableUsage.map { Case(resource: $0, arguments: ["6%"]) },
+            known.thirdPartyWeeklyUsage.map { Case(resource: $0, arguments: ["6%"]) },
+            known.thirdPartyFiveHourUsage.map { Case(resource: $0, arguments: ["2%"]) },
             known.updated.map { Case(resource: $0, arguments: ["14:05"]) },
         ].compactMap(\.self)
         return failureCases + optionalCases + [

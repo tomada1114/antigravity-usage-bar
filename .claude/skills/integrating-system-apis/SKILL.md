@@ -25,16 +25,15 @@ coverage floor that pushes work into Core (`changing-gates`).
 ## The shape, before any OS code
 
 Every integration is the same five pieces, and this app already has one of each to copy
-(`UsageFetching` / `URLSessionUsageFetcher` is a second set) — `docs/architecture.md` ›
-"Ports and adapters" is the full description:
+— `docs/architecture.md` › "Ports and adapters" is the full description:
 
 | Piece | Where | Worked example |
 |---|---|---|
-| Port: a `Sendable` protocol, value types in and out | `Packages/AntigravityUsageBarKit/Sources/AntigravityUsageBarCore/` | `OAuthTokenProviding.swift` |
-| Adapter: the OS framework import, translation only | `Packages/AntigravityUsageBarKit/Sources/AntigravityUsageBarPlatform/` | `SecurityCLITokenProvider.swift` |
-| Fake: a real implementation answering from test data | `Tests/AntigravityUsageBarTestSupport/` | `FakeOAuthTokenProvider.swift` |
-| Local-machine test: the adapter against the real OS | `Tests/AntigravityUsageBarPlatformTests/` | `SecurityCLITokenProviderTests.swift` |
-| Contract: the port's promises, run against the fake and the adapter | `Tests/AntigravityUsageBarTestSupport/` | `OAuthTokenProvidingContract.swift` |
+| Port: a `Sendable` protocol, value types in and out | `Packages/AntigravityUsageBarKit/Sources/AntigravityUsageBarCore/` | `UsageReading.swift` |
+| Adapter: the OS framework import, translation only | `Packages/AntigravityUsageBarKit/Sources/AntigravityUsageBarPlatform/` | `AgyCLIUsageReader.swift` |
+| Fake: a real implementation answering from test data | `Tests/AntigravityUsageBarTestSupport/` | `FakeUsageReader.swift` |
+| Local-machine test: the adapter against the real OS | `Tests/AntigravityUsageBarPlatformTests/` | `AgyCLIUsageReaderTests.swift` |
+| Contract: the port's promises, run against the fake and the adapter | `Tests/AntigravityUsageBarTestSupport/` | `UsageReadingContract.swift` |
 
 Write the port first. Its signature is where you decide what the OS type collapses into,
 and an adapter written before its port almost always leaks one: `CGEvent`, `AXUIElement`,

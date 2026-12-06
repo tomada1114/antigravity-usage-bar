@@ -128,7 +128,7 @@ public final class AccessibilityGateViewModel {
 That is the whole point of the port: `state`, `hasPrompted`, "prompt at most once", "what
 the blocked screen says" are all decisions, they are all in `AntigravityUsageBarCore`, and a Core test
 drives them with a fake whose `isTrusted` the test sets. `.claude/rules/testing.md` ›
-"Fakes, not mocks" has the fake's shape; `FakeOAuthTokenProvider` in
+"Fakes, not mocks" has the fake's shape; `FakeUsageReader` in
 `Tests/AntigravityUsageBarTestSupport` is the one to copy, and "One Contract Suite per Port" holds it
 and the adapter to the same promises.
 

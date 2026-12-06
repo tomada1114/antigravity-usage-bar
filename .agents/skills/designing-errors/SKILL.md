@@ -25,7 +25,7 @@ Logging); the error-path test rule (`.claude/rules/testing.md` › What to Test)
   `AntigravityUsageBarUI` and `App/` switch on it, and a Core test's fake throws it, so it cannot
   live in `AntigravityUsageBarPlatform` (Core never imports Platform).
 - One `enum` per failure domain, `Error, Equatable, Sendable`. Cases name what went
-  wrong for the caller (`.notSignedIn`, `.tokenExpired`), not which API failed.
+  wrong for the caller (`.notSignedIn`, `.cliNotFound`), not which API failed.
 - Payloads carry only what a caller needs to decide, and are `Sendable` values:
   `Int32` codes, small enums, durations. Never an `NSError`, a `CFTypeRef`, or an
   underlying `any Error` — those are not `Equatable`, often not `Sendable`, and leak
@@ -39,13 +39,14 @@ worked example; abridged:
 /// each case, which is why this is an enum and not a message string.
 public enum UsageError: Error, Equatable, Sendable {
     case cancelled
-    /// `status` is the `security` tool's exit status, or `nil` when it never started;
-    /// it is for logs only.
-    case credentialsUnreadable(status: Int32?)
+    case cliNotFound
     case notSignedIn
-    case tokenExpired
-    case unexpectedResponse(statusCode: Int?)
-    case unreachable
+    /// `agy` could not be started (`status` is `nil`), or exited with a non-zero `status`
+    /// for a reason other than sign-in — offline, or a server error. `status` is for logs
+    /// only.
+    case cliFailed(status: Int32?)
+    case timedOut
+    case unexpectedOutput
 }
 ```
 
@@ -65,14 +66,13 @@ Typed throws (`throws(UsageError)`, SE-0413) needs Swift 6; this package is
   `.unknown(any Error)` to make a typed throw compile — map to a real case instead.
 
 ```swift
-public protocol OAuthTokenProviding: Sendable {
-    func accessToken() async throws(UsageError) -> OAuthAccessToken
+public protocol UsageReading: Sendable {
+    func readUsage() async throws(UsageError) -> UsageReport
 }
 
 // UsageMenuViewModel.refresh(): `do throws(UsageError)` keeps `error` typed.
 do throws(UsageError) {
-    let token = try await ports.tokenProvider.accessToken()
-    let snapshot = try await ports.usageFetcher.fetchUsage(with: token).snapshot()
+    let snapshot = try await ports.usageReader.readUsage().snapshot()
     state = UsageState(snapshot: snapshot, failure: nil, lastUpdated: now())
 } catch .cancelled {
     return
@@ -128,8 +128,9 @@ do {
   `throws(E)` cannot throw `CancellationError`. Keep such functions on plain `throws`,
   or give `E` an explicit `.cancelled` case the caller treats as a no-op — never drop
   the cancellation on the floor. `UsageError.cancelled` is this app's: the
-  `URLSessionUsageFetcher` adapter maps `URLError.cancelled` and `CancellationError`
-  into it, and `refresh()` returns on it without recording or logging a failure.
+  `AgyCLIUsageReader` adapter terminates the running `agy` child from a
+  `withTaskCancellationHandler` and throws it once the task is cancelled, and
+  `refresh()` returns on it without recording or logging a failure.
 - A test asserts cancellation with `#expect(throws: CancellationError.self)`.
 
 ## Mapping OS errors in an adapter
@@ -141,7 +142,8 @@ error to a Core case is translation; choosing what the app does about it is Core
   declares. Nothing OS-typed crosses the port.
 - An exit status or `OSStatus` (an `Int32`): compare against the named constants you
   handle; pass any other status through in a code-carrying case — never success as an
-  error. `SecurityCLITokenProvider` is the worked example (below).
+  error. A child process's exit status is usually not an OS error at all but the
+  tool's answer: hand it to Core untouched, as `AgyCLIUsageReader` does (below).
 - `AXError`: an adapter over the Accessibility API would switch the known cases
   (`.apiDisabled`, `.notImplemented`, …) into Core cases, and carry everything else's
   `result.rawValue` in a code-carrying case, the same way.
@@ -150,27 +152,36 @@ error to a Core case is translation; choosing what the app does about it is Core
   code, never `localizedDescription` or `userInfo`, which can hold paths and names.
 - Log the raw code in the adapter only if Core cannot, and with `privacy: .public`.
 
-`SecurityCLITokenProvider.accessToken()`
-(`Packages/AntigravityUsageBarKit/Sources/AntigravityUsageBarPlatform/SecurityCLITokenProvider.swift`)
-maps the `security` tool's exit status — `errSecItemNotFound` truncated to its low byte,
-44 — and nothing else:
+`AgyCLIUsageReader.readUsage()`
+(`Packages/AntigravityUsageBarKit/Sources/AntigravityUsageBarPlatform/AgyCLIUsageReader.swift`)
+maps only the ways of getting no answer at all: no executable at any candidate path is
+`.cliNotFound`, a `Process.run()` that throws is `.cliFailed(status: nil)`, a run past the
+timeout is terminated by a watchdog and becomes `.timedOut`, and a cancelled task
+terminates the child and becomes `.cancelled`:
 
 ```swift
+guard let path = candidates.first(where: FileManager.default.isExecutableFile(atPath:)) else {
+    throw .cliNotFound
+}
+...
+if Task.isCancelled {
+    throw .cancelled
+}
 switch outcome {
 case .launchFailed:
-    throw .credentialsUnreadable(status: nil)
-case let .exited(status, _) where status == Self.itemNotFoundStatus:
-    throw .notSignedIn
-case let .exited(status, _) where status != 0:
-    throw .credentialsUnreadable(status: status)
-case let .exited(_, output):
-    return try ClaudeCodeCredentials.accessToken(from: output)
+    throw .cliFailed(status: nil)
+case .timedOut:
+    throw .timedOut
+case let .finished(report):
+    return report
 }
 ```
 
-What an HTTP status means is not an OS error at all, so `URLSessionUsageFetcher` hands
-any status back untouched and `UsageResponse.snapshot()` decides in Core that 401 and 403
-are `.tokenExpired`.
+Any exit status is an answer, so the adapter hands it back untouched in a `UsageReport`
+with standard output and standard error, and `UsageReport.snapshot()` decides in Core
+that a failed run whose standard error asks to sign in is `.notSignedIn`, any other
+non-zero exit is `.cliFailed(status:)`, and output that is not the expected JSON is
+`.unexpectedOutput`.
 
 A test in `Tests/AntigravityUsageBarPlatformTests` checks this mapping against the real OS under
 `.requiresLocalMachine`; a Core test checks the decision with a fake that throws each

@@ -5,25 +5,19 @@ import Observation
 /// ports on a fixed interval.
 ///
 /// It holds the ports, not adapters, so `AntigravityUsageBarCoreTests` drives it with fakes and
-/// `App/` hands it the keychain and `URLSession` adapters. What the state reads like is
+/// `App/` hands it the `agy` and AppKit adapters. What the state reads like is
 /// ``UsagePresentation``'s job; this type decides when to ask and what an answer does to
 /// the state.
 @MainActor
 @Observable
 public final class UsageMenuViewModel {
-    /// The three ports the menu bar item needs, gathered so the initializer stays short.
+    /// The two ports the menu bar item needs, gathered so the initializer stays short.
     public struct Ports: Sendable {
-        let tokenProvider: any OAuthTokenProviding
-        let usageFetcher: any UsageFetching
+        let usageReader: any UsageReading
         let terminator: any ApplicationTerminating
 
-        public init(
-            tokenProvider: any OAuthTokenProviding,
-            usageFetcher: any UsageFetching,
-            terminator: any ApplicationTerminating,
-        ) {
-            self.tokenProvider = tokenProvider
-            self.usageFetcher = usageFetcher
+        public init(usageReader: any UsageReading, terminator: any ApplicationTerminating) {
+            self.usageReader = usageReader
             self.terminator = terminator
         }
     }
@@ -62,16 +56,15 @@ public final class UsageMenuViewModel {
         self.tuning = tuning
     }
 
-    /// Reads the token, fetches the usage, and publishes the result.
+    /// Runs `agy usage` and publishes the result.
     ///
     /// A success replaces the numbers and clears the failure; a failure is recorded
     /// beside the last good numbers rather than instead of them; a cancellation changes
-    /// nothing. The error — never the token or a response body — is logged `.public`:
-    /// every case is a fixed name and at most a status code.
+    /// nothing. The error — never what `agy` printed — is logged `.public`: every case is
+    /// a fixed name and at most an exit status.
     public func refresh() async {
         do throws(UsageError) {
-            let token = try await ports.tokenProvider.accessToken()
-            let snapshot = try await ports.usageFetcher.fetchUsage(with: token).snapshot()
+            let snapshot = try await ports.usageReader.readUsage().snapshot()
             state = UsageState(snapshot: snapshot, failure: nil, lastUpdated: now())
             AppLog.usage.info("refresh succeeded")
         } catch .cancelled {

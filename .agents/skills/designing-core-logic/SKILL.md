@@ -27,8 +27,7 @@ The 80% coverage floor on `AntigravityUsageBarCore` only means something if a te
 branch without waiting, without depending on the machine's clock, language, or luck.
 Anything Core would read from the world — the time, the locale, a random number — is
 therefore an input, the same way `UsageMenuViewModel` is handed an
-`any OAuthTokenProviding` and an `any UsageFetching` instead of running `security` or
-calling `URLSession` itself.
+`any UsageReading` instead of running `agy usage --json` through `Process` itself.
 
 These are standard-library and Foundation values, not OS integrations, so they are
 injected as plain parameters. They do not need a port in `AntigravityUsageBarPlatform`; add a port
@@ -141,7 +140,7 @@ only when the answer really comes from an OS framework Core may not import.
   no side effects (see `UsageMenuViewModel.init`); a task the view model must own is
   started by an action and kept so it can be cancelled (`startPolling()`,
   `stopPolling()`).
-- Domain rules live in value types (`UsageWindow.percent`, `UsageResponse.snapshot()`)
+- Domain rules live in value types (`UsageWindow.percent`, `UsageReport.snapshot()`)
   that the view model holds and delegates to; the view model — or a value it derives,
   such as `UsagePresentation` — translates between them and what the view shows.
 

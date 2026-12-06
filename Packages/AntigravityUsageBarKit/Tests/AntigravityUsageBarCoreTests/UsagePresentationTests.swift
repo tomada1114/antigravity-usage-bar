@@ -42,9 +42,9 @@ struct UsagePresentationTests {
     func `before the first refresh everything reads as unknown`() {
         let shown = Self.presentation(UsageState())
         #expect(shown.badgeText == "--")
-        #expect(Self.english(shown.badgeAccessibilityLabel) == "Claude weekly usage unavailable")
-        #expect(Self.english(shown.weeklyUsage) == "Weekly: --")
-        #expect(Self.english(shown.fiveHourUsage) == "5-hour: --")
+        #expect(Self.english(shown.badgeAccessibilityLabel) == "Gemini weekly usage unavailable")
+        #expect(Self.english(shown.weeklyUsage) == "Gemini weekly: --")
+        #expect(Self.english(shown.fiveHourUsage) == "Gemini 5-hour: --")
         #expect(shown.weeklyReset == nil)
         #expect(shown.fiveHourReset == nil)
         #expect(shown.failure == nil)
@@ -61,10 +61,10 @@ struct UsagePresentationTests {
             lastUpdated: Self.updated,
         ))
         #expect(shown.badgeText == "76")
-        #expect(Self.english(shown.badgeAccessibilityLabel) == "Claude weekly usage 76 percent")
-        #expect(Self.english(shown.weeklyUsage) == "Weekly: 76%")
+        #expect(Self.english(shown.badgeAccessibilityLabel) == "Gemini weekly usage 76 percent")
+        #expect(Self.english(shown.weeklyUsage) == "Gemini weekly: 76%")
         #expect(Self.english(shown.weeklyReset) == "Resets Wed 12:00")
-        #expect(Self.english(shown.fiveHourUsage) == "5-hour: 19%")
+        #expect(Self.english(shown.fiveHourUsage) == "Gemini 5-hour: 19%")
         #expect(Self.english(shown.fiveHourReset) == "Resets 22:00")
         #expect(Self.english(shown.updated) == "Updated 14:05")
         #expect(shown.failure == nil)
@@ -91,24 +91,43 @@ struct UsagePresentationTests {
         #expect(Self.english(american.weeklyReset) == "Resets Wed 12:00\u{202F}PM")
         #expect(Self.english(american.fiveHourReset) == "Resets 10:00\u{202F}PM")
         let german = Self.presentation(state, formatter: Self.formatter("de_DE", zone: "UTC"))
-        #expect(Self.english(german.weeklyUsage) == "Weekly: 76\u{A0}%")
+        #expect(Self.english(german.weeklyUsage) == "Gemini weekly: 76\u{A0}%")
         #expect(german.badgeText == "76")
     }
 
     @Test
-    func `the Fable window shows its percentage and reset time, and is absent without one`() {
-        let withFable = UsageSnapshot(
+    func `the Claude and GPT windows show their percentage and reset time, and are absent without one`() {
+        let withThirdParty = UsageSnapshot(
             fiveHour: nil,
             sevenDay: nil,
-            fable: UsageWindow(utilization: 5.6, resetsAt: Self.weeklyReset),
+            thirdPartyFiveHour: UsageWindow(utilization: 2.4, resetsAt: Self.fiveHourReset),
+            thirdPartyWeekly: UsageWindow(utilization: 5.6, resetsAt: Self.weeklyReset),
         )
-        let shown = Self.presentation(UsageState(snapshot: withFable))
-        #expect(Self.english(shown.fableUsage) == "Fable: 6%")
-        #expect(Self.english(shown.fableReset) == "Resets Wed 12:00")
+        let shown = Self.presentation(UsageState(snapshot: withThirdParty))
+        #expect(Self.english(shown.thirdPartyWeeklyUsage) == "Claude & GPT weekly: 6%")
+        #expect(Self.english(shown.thirdPartyWeeklyReset) == "Resets Wed 12:00")
+        #expect(Self.english(shown.thirdPartyFiveHourUsage) == "Claude & GPT 5-hour: 2%")
+        #expect(Self.english(shown.thirdPartyFiveHourReset) == "Resets 22:00")
         let without = Self.presentation(UsageState(snapshot: Self.snapshot))
-        #expect(without.fableUsage == nil)
-        #expect(without.fableReset == nil)
-        #expect(Self.presentation(UsageState()).fableUsage == nil)
+        #expect(without.thirdPartyWeeklyUsage == nil)
+        #expect(without.thirdPartyWeeklyReset == nil)
+        #expect(without.thirdPartyFiveHourUsage == nil)
+        #expect(without.thirdPartyFiveHourReset == nil)
+        #expect(Self.presentation(UsageState()).thirdPartyWeeklyUsage == nil)
+    }
+
+    @Test
+    func `a Claude and GPT window without a reset time shows no reset line`() {
+        let noReset = UsageSnapshot(
+            fiveHour: nil,
+            sevenDay: nil,
+            thirdPartyFiveHour: UsageWindow(utilization: 0, resetsAt: nil),
+            thirdPartyWeekly: UsageWindow(utilization: 0, resetsAt: nil),
+        )
+        let shown = Self.presentation(UsageState(snapshot: noReset))
+        #expect(Self.english(shown.thirdPartyWeeklyUsage) == "Claude & GPT weekly: 0%")
+        #expect(shown.thirdPartyWeeklyReset == nil)
+        #expect(shown.thirdPartyFiveHourReset == nil)
     }
 
     @Test
@@ -123,7 +142,7 @@ struct UsagePresentationTests {
             lastUpdated: nil,
         ))
         #expect(shown.badgeText == "100")
-        #expect(Self.english(shown.fiveHourUsage) == "5-hour: 0%")
+        #expect(Self.english(shown.fiveHourUsage) == "Gemini 5-hour: 0%")
         #expect(shown.weeklyReset == nil)
         #expect(shown.fiveHourReset == nil)
     }
@@ -140,8 +159,8 @@ struct UsagePresentationTests {
             lastUpdated: Self.updated,
         ))
         #expect(shown.badgeText == "--")
-        #expect(Self.english(shown.weeklyUsage) == "Weekly: --")
-        #expect(Self.english(shown.fiveHourUsage) == "5-hour: 19%")
+        #expect(Self.english(shown.weeklyUsage) == "Gemini weekly: --")
+        #expect(Self.english(shown.fiveHourUsage) == "Gemini 5-hour: 19%")
     }
 
     @Test(arguments: [(0.0, "0"), (5.0, "5"), (42.0, "42"), (123.0, "123"), (-4.0, "0")])
@@ -157,15 +176,12 @@ struct UsagePresentationTests {
     // MARK: - Failures
 
     @Test(arguments: [
-        (UsageError.notSignedIn, "Not signed in to Claude Code"),
-        (
-            .credentialsUnreadable(status: 36),
-            "Couldn’t read Claude Code’s sign-in from the keychain",
-        ),
-        (.tokenExpired, "Sign-in expired — open Claude Code to refresh it"),
-        (.unreachable, "Couldn’t reach the usage server"),
-        (.unexpectedResponse(statusCode: 500), "Unexpected response from the usage server"),
-        (.unexpectedResponse(statusCode: nil), "Unexpected response from the usage server"),
+        (UsageError.cliNotFound, "The agy command isn’t installed"),
+        (.notSignedIn, "Not signed in — run agy in Terminal to sign in"),
+        (.cliFailed(status: 1), "Couldn’t get the usage from agy"),
+        (.cliFailed(status: nil), "Couldn’t get the usage from agy"),
+        (.timedOut, "agy took too long to answer"),
+        (.unexpectedOutput, "Unexpected output from agy"),
     ])
     func `each failure has its own line`(error: UsageError, expected: String) {
         let shown = Self.presentation(UsageState(snapshot: nil, failure: error, lastUpdated: nil))
@@ -181,10 +197,10 @@ struct UsagePresentationTests {
     @Test
     func `a failure keeps showing the last good numbers`() {
         let shown = Self.presentation(
-            UsageState(snapshot: Self.snapshot, failure: .unreachable, lastUpdated: Self.updated),
+            UsageState(snapshot: Self.snapshot, failure: .timedOut, lastUpdated: Self.updated),
         )
         #expect(shown.badgeText == "76")
-        #expect(Self.english(shown.weeklyUsage) == "Weekly: 76%")
+        #expect(Self.english(shown.weeklyUsage) == "Gemini weekly: 76%")
         #expect(Self.english(shown.updated) == "Updated 14:05")
         #expect(shown.failure != nil)
     }
@@ -205,8 +221,8 @@ struct UsagePresentationTests {
         )
         #expect(shown.badgeWindow == .fiveHour)
         #expect(shown.badgeText == "19")
-        #expect(Self.english(shown.badgeAccessibilityLabel) == "Claude 5-hour usage 19 percent")
-        #expect(Self.english(shown.weeklyUsage) == "Weekly: 76%")
+        #expect(Self.english(shown.badgeAccessibilityLabel) == "Gemini 5-hour usage 19 percent")
+        #expect(Self.english(shown.weeklyUsage) == "Gemini weekly: 76%")
     }
 
     @Test
@@ -221,14 +237,14 @@ struct UsagePresentationTests {
             badgeWindow: .fiveHour,
         )
         #expect(shown.badgeText == "--")
-        #expect(Self.english(shown.badgeAccessibilityLabel) == "Claude 5-hour usage unavailable")
+        #expect(Self.english(shown.badgeAccessibilityLabel) == "Gemini 5-hour usage unavailable")
     }
 
     @Test
     func `the badge window choice has a heading and a title per window`() {
         #expect(BadgeWindow.menuOrder == [.weekly, .fiveHour])
         #expect(Self.english(UsagePresentation.badgeWindowHeading) == "Show in Menu Bar")
-        #expect(Self.english(UsagePresentation.title(for: .weekly)) == "Weekly")
-        #expect(Self.english(UsagePresentation.title(for: .fiveHour)) == "5-hour")
+        #expect(Self.english(UsagePresentation.title(for: .weekly)) == "Gemini Weekly")
+        #expect(Self.english(UsagePresentation.title(for: .fiveHour)) == "Gemini 5-hour")
     }
 }

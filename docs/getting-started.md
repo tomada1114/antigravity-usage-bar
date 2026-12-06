@@ -97,9 +97,8 @@ the pattern to copy now:
 - the menu-bar agent in `App/AntigravityUsageBarApp.swift`, rendering `UsageMenu` and
   `UsageBadgeLabel` over Core's `UsageMenuViewModel`
   (`docs/architecture/adr/0001-app-shape.md`);
-- the ports `OAuthTokenProviding` and `UsageFetching`, with their adapters
-  `SecurityCLITokenProvider` and `URLSessionUsageFetcher`, their fakes and contract
-  suites in `AntigravityUsageBarTestSupport`, and their local-machine tests
+- the port `UsageReading`, with its adapter `AgyCLIUsageReader`, its fake and
+  contract suite in `AntigravityUsageBarTestSupport`, and its local-machine test
   (`docs/architecture.md` › Ports and adapters);
 - `LaunchUITests/LaunchTests.swift`, which asserts the status item and its Quit menu
   item rather than a window.

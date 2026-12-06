@@ -26,29 +26,31 @@ module) are enforced from day one.
 ## Product
 
 - **What it is, and who it is for** — AntigravityUsageBar is a macOS menu-bar agent for a
-  Claude subscriber who uses Claude Code on this Mac and wants to see, at a glance, how
-  much of the weekly usage limit is left before it runs out mid-task. It reads the
-  OAuth token Claude Code already keeps in the login keychain and polls the usage
-  endpoint Claude Code itself calls, so it needs no sign-in or setup of its own.
-- **The core interaction** — glancing at the menu bar: the rounded weekly percentage
-  (or the five-hour one, when chosen in the menu), a bare number such as `76` in a thin
-  outlined monochrome badge, legible at menu bar text size and kept current every
-  minute. Clicking it opens a native menu with the weekly, five-hour, and (when the account has one) Fable weekly percentages,
-  when each resets, which of the two the badge shows, why the last refresh failed (if it
-  did, beside the last good numbers), when the numbers arrived, and Quit.
+  Google Antigravity subscriber who uses the Antigravity CLI (`agy`) on this Mac and
+  wants to see, at a glance, how much of the Gemini models' weekly quota is used before
+  it runs out mid-task. It runs `agy usage --json`, which uses the sign-in `agy` already
+  holds, so it needs no sign-in or setup of its own and never sees a credential.
+- **The core interaction** — glancing at the menu bar: the rounded share of the Gemini
+  weekly quota used (or the five-hour one, when chosen in the menu), a bare number such
+  as `76` in a thin outlined monochrome rounded rectangle, legible at menu bar text size
+  and kept current every minute. Clicking it opens a native menu with the Gemini weekly
+  and five-hour percentages, the Claude and GPT models' weekly and five-hour percentages,
+  when each resets, which Gemini window the badge shows, why the last refresh failed (if
+  it did, beside the last good numbers), when the numbers arrived, and Quit.
 - **Non-goals** — no colors, thresholds, or warning states on the badge; no
-  notifications; no limits beyond the weekly, five-hour, and Fable weekly windows (no Opus, Sonnet,
-  or other breakdowns the endpoint reports); no manual refresh item; no token refresh —
-  an expired token is fixed by running Claude Code; no settings window and no saved
-  preferences — the badge's weekly/five-hour choice resets to weekly at launch; no history or charts;
-  no Windows or Linux build; no Mac App Store release. Moving any of these into scope is
-  the owner's decision.
+  notifications; no windows beyond the two groups' weekly and five-hour buckets `agy`
+  reports; no Claude and GPT number on the badge; no manual refresh item; no sign-in of
+  its own — a missing sign-in is fixed by running `agy`; no settings window and no saved
+  preferences — the badge's weekly/five-hour choice resets to weekly at launch; no
+  history or charts; no use of Google's or Antigravity's logos; no Windows or Linux
+  build; no Mac App Store release. Moving any of these into scope is the owner's
+  decision.
 - **Where these decisions are recorded** — the ADRs under `docs/architecture/adr/`:
   [0001](docs/architecture/adr/0001-app-shape.md) (menu-bar agent),
   [0002](docs/architecture/adr/0002-sandbox-posture.md) (sandbox posture), and
-  [0003](docs/architecture/adr/0003-usage-data-source.md) (the keychain token, the
-  undocumented usage endpoint, and polling); the index is
-  `docs/architecture/README.md`, and direction is `docs/architecture/roadmap.md`.
+  [0004](docs/architecture/adr/0004-agy-usage-data-source.md) (`agy usage --json` and
+  polling), which supersedes 0003; the index is `docs/architecture/README.md`, and
+  direction is `docs/architecture/roadmap.md`.
 
 ## Quick Reference
 
@@ -153,8 +155,9 @@ Config/Debug.xcconfig       # Debug-only build settings project.yml cannot expre
   declares; a Core test substitutes a fake for that port, and `App/` picks the real one.
   Adapters translate and never decide — a decision belongs in Core, which is why
   Platform stays outside the coverage floor (`scripts/coverage.sh` measures Core only).
-  The worked examples are `OAuthTokenProviding` / `SecurityCLITokenProvider` and
-  `UsageFetching` / `URLSessionUsageFetcher` (`docs/architecture.md` › Ports and adapters)
+  The worked example is `UsageReading` / `AgyCLIUsageReader`, with
+  `ApplicationTerminating` / `NSApplicationTerminator` as a second
+  (`docs/architecture.md` › Ports and adapters)
 - The translation an adapter does *is* checked, just not by a gate: `Tests/AntigravityUsageBarPlatformTests`
   runs it against the real OS behind the `.requiresLocalMachine` opt-in, so a human runs
   it with `just test-local` and puts the output in the PR, while `just test` and CI

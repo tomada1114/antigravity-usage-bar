@@ -2,111 +2,111 @@
   "sourceLanguage" : "en",
   "strings" : {
     "badge.accessibility" : {
-      "comment" : "VoiceOver label for the menu bar item. The argument is the weekly usage, a whole percentage.",
+      "comment" : "VoiceOver label for the menu bar item. The argument is the Gemini models' weekly usage, a whole percentage.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude weekly usage %lld percent"
+            "value" : "Gemini weekly usage %lld percent"
           }
         }
       }
     },
     "badge.accessibility.fiveHour" : {
-      "comment" : "VoiceOver label for the menu bar item. The argument is the five-hour usage, a whole percentage.",
+      "comment" : "VoiceOver label for the menu bar item. The argument is the Gemini models' five-hour usage, a whole percentage.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude 5-hour usage %lld percent"
+            "value" : "Gemini 5-hour usage %lld percent"
           }
         }
       }
     },
     "badge.accessibility.fiveHour.unavailable" : {
-      "comment" : "VoiceOver label for the menu bar item when the five-hour usage is not known yet.",
+      "comment" : "VoiceOver label for the menu bar item when the Gemini models' five-hour usage is not known yet.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude 5-hour usage unavailable"
+            "value" : "Gemini 5-hour usage unavailable"
           }
         }
       }
     },
     "badge.accessibility.unavailable" : {
-      "comment" : "VoiceOver label for the menu bar item when the weekly usage is not known yet.",
+      "comment" : "VoiceOver label for the menu bar item when the Gemini models' weekly usage is not known yet.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude weekly usage unavailable"
+            "value" : "Gemini weekly usage unavailable"
           }
         }
       }
     },
-    "failure.credentialsUnreadable" : {
-      "comment" : "Menu line when the keychain item holding Claude Code's credentials could not be read.",
+    "failure.cliFailed" : {
+      "comment" : "Menu line when the agy command failed, for example while offline. agy is a command name; do not translate it.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Couldn’t read Claude Code’s sign-in from the keychain"
+            "value" : "Couldn’t get the usage from agy"
+          }
+        }
+      }
+    },
+    "failure.cliNotFound" : {
+      "comment" : "Menu line when the Antigravity command-line tool, agy, is not found on this Mac. agy is a command name; do not translate it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agy command isn’t installed"
           }
         }
       }
     },
     "failure.notSignedIn" : {
-      "comment" : "Menu line when Claude Code's credentials are not in the keychain.",
+      "comment" : "Menu line when the Antigravity command-line tool, agy, has no signed-in account. agy is a command name; do not translate it.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not signed in to Claude Code"
+            "value" : "Not signed in — run agy in Terminal to sign in"
           }
         }
       }
     },
-    "failure.tokenExpired" : {
-      "comment" : "Menu line when the server rejects Claude Code's token. Running Claude Code renews it.",
+    "failure.timedOut" : {
+      "comment" : "Menu line when the agy command did not finish in time and was stopped. agy is a command name; do not translate it.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign-in expired — open Claude Code to refresh it"
+            "value" : "agy took too long to answer"
           }
         }
       }
     },
-    "failure.unexpectedResponse" : {
-      "comment" : "Menu line when the server answered with something the app cannot read.",
+    "failure.unexpectedOutput" : {
+      "comment" : "Menu line when the agy command printed something the app cannot read. agy is a command name; do not translate it.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unexpected response from the usage server"
-          }
-        }
-      }
-    },
-    "failure.unreachable" : {
-      "comment" : "Menu line when the usage request got no answer: offline, or a timeout.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn’t reach the usage server"
+            "value" : "Unexpected output from agy"
           }
         }
       }
     },
     "menu.badgeWindow.fiveHour" : {
-      "comment" : "Menu item that makes the menu bar show the five-hour usage limit.",
+      "comment" : "Menu item that makes the menu bar show the Gemini models' five-hour usage limit.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "5-hour"
+            "value" : "Gemini 5-hour"
           }
         }
       }
@@ -123,45 +123,34 @@
       }
     },
     "menu.badgeWindow.weekly" : {
-      "comment" : "Menu item that makes the menu bar show the weekly usage limit.",
+      "comment" : "Menu item that makes the menu bar show the Gemini models' weekly usage limit.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Weekly"
-          }
-        }
-      }
-    },
-    "menu.fable" : {
-      "comment" : "Menu line for the Fable weekly limit. The argument is a formatted percentage, such as 6%.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fable: %@"
+            "value" : "Gemini Weekly"
           }
         }
       }
     },
     "menu.fiveHour" : {
-      "comment" : "Menu line for the five-hour usage limit. The argument is a formatted percentage, such as 19%.",
+      "comment" : "Menu line for the Gemini models' five-hour usage limit. The argument is a formatted percentage, such as 19%.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "5-hour: %@"
+            "value" : "Gemini 5-hour: %@"
           }
         }
       }
     },
     "menu.fiveHour.unavailable" : {
-      "comment" : "Menu line for the five-hour usage limit when its value is not known yet.",
+      "comment" : "Menu line for the Gemini models' five-hour usage limit when its value is not known yet.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "5-hour: --"
+            "value" : "Gemini 5-hour: --"
           }
         }
       }
@@ -188,8 +177,30 @@
         }
       }
     },
+    "menu.thirdParty.fiveHour" : {
+      "comment" : "Menu line for the Claude and GPT models' shared five-hour usage limit. The argument is a formatted percentage, such as 2%.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude & GPT 5-hour: %@"
+          }
+        }
+      }
+    },
+    "menu.thirdParty.weekly" : {
+      "comment" : "Menu line for the Claude and GPT models' shared weekly usage limit. The argument is a formatted percentage, such as 6%.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude & GPT weekly: %@"
+          }
+        }
+      }
+    },
     "menu.updated" : {
-      "comment" : "Menu line saying when the usage was last fetched. The argument is a time of day.",
+      "comment" : "Menu line saying when the usage was last read. The argument is a time of day.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -200,23 +211,23 @@
       }
     },
     "menu.weekly" : {
-      "comment" : "Menu line for the weekly usage limit. The argument is a formatted percentage, such as 76%.",
+      "comment" : "Menu line for the Gemini models' weekly usage limit. The argument is a formatted percentage, such as 76%.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Weekly: %@"
+            "value" : "Gemini weekly: %@"
           }
         }
       }
     },
     "menu.weekly.unavailable" : {
-      "comment" : "Menu line for the weekly usage limit when its value is not known yet.",
+      "comment" : "Menu line for the Gemini models' weekly usage limit when its value is not known yet.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Weekly: --"
+            "value" : "Gemini weekly: --"
           }
         }
       }
