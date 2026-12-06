@@ -59,7 +59,7 @@ just run       # build (Debug) and launch; the badge appears in the menu bar
 `just logs` streams the app's log (the `usage` category says whether each refresh
 succeeded, and why not). Quit from the menu, or `pkill -x AntigravityUsageBar`.
 
-The app runs without the App Sandbox, so it can run `agy` from your home folder;
+The app runs without the App Sandbox and runs `agy` as a child process;
 [ADR-0002](docs/architecture/adr/0002-sandbox-posture.md) and
 [ADR-0004](docs/architecture/adr/0004-agy-usage-data-source.md) record why.
 

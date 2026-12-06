@@ -3,11 +3,12 @@
 - **Status:** Accepted (by the owner, 2026-09-29)
 - **Date:** 2026-09-29
 - **Deciders:** the owner
-- **Note (2026-12-05):** the keychain read and the `api.anthropic.com` request below
-  belong to the Claude Code data source this app was copied from. Since
-  [ADR-0004](0004-agy-usage-data-source.md) (Proposed) the sandbox stays off for a
-  different reason — the app runs `agy` from the user's home folder — and the
-  entitlements file is unchanged.
+- **Amended:** 2026-12-05 — the keychain read and the `api.anthropic.com` request in
+  Context belong to the Claude Code data source this app was copied from;
+  [ADR-0004](0004-agy-usage-data-source.md) (Proposed) replaces them with a child
+  process, `agy`. The decision, sandbox off with an empty entitlements file, is
+  unchanged; whether the sandbox would still have to be off for `agy` alone is an open
+  question in ADR-0004.
 
 ## Context
 

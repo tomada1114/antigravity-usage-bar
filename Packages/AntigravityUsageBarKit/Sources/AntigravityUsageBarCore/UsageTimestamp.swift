@@ -1,10 +1,10 @@
 import Foundation
 
-/// Parses the endpoint's `resets_at` timestamps, such as
+/// Parses RFC 3339 timestamps such as `agy`'s `reset_time` (`2026-12-12T23:53:21Z`) or
 /// `2026-09-30T12:00:00.633985+00:00`.
 ///
-/// Hand-written rather than `ISO8601DateFormatter` or `Date.ISO8601FormatStyle`: the
-/// endpoint sends six fractional digits on some values and none on others, and one
+/// Hand-written rather than `ISO8601DateFormatter` or `Date.ISO8601FormatStyle`: a
+/// producer may send six fractional digits on some values and none on others, and one
 /// formatter configuration does not reliably accept both, so the shape is matched here
 /// and pinned by `UsageTimestampTests`.
 public enum UsageTimestamp {

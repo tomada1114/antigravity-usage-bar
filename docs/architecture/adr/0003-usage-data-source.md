@@ -1,6 +1,6 @@
 # ADR-0003: Usage from Claude Code's keychain token and the OAuth usage endpoint
 
-- **Status:** Superseded by [ADR-0004](0004-agy-usage-data-source.md)
+- **Status:** Proposed
 - **Date:** 2026-09-29
 - **Deciders:** the owner
 

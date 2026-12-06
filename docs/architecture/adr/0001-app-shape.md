@@ -6,7 +6,7 @@
 
 ## Context
 
-AntigravityUsageBar exists to keep one number — the Claude Code weekly usage percentage — in
+AntigravityUsageBar exists to keep one number — the share of the Antigravity Gemini weekly quota used — in
 view at all times (`AGENTS.md` › Product). The template ships a windowed app: a
 `WindowGroup` scene, a Dock tile, and a launch test that waits for a window. A window the
 user must open to read one number defeats the point, so the shape is decided before any
@@ -42,7 +42,7 @@ Option 1. `INFOPLIST_KEY_LSUIElement: YES` in `project.yml`; `App/` declares one
 `MenuBarExtra` whose label is `UsageBadgeLabel` and whose content is `UsageMenu`, with
 `.menuBarExtraStyle(.menu)`. The badge is the rounded weekly percentage — or the five-hour one, chosen
 from the menu for the current run — inside a thin
-outline of Clawd, Claude Code's pixel mascot, rendered into a template image so the menu
+rounded rectangle, rendered into a template image so the menu
 bar tints it for light, dark, and highlighted states. Quit goes through the
 `ApplicationTerminating` port, answered by `NSApplicationTerminator` in
 `AntigravityUsageBarPlatform`, so `AntigravityUsageBarUI` never calls AppKit to end the process.

@@ -51,6 +51,45 @@ struct AgyCLIUsageReaderTests {
     }
 
     @Test
+    func `a read from an already-cancelled task is cancelled, not a crash`() async {
+        let reader = AgyCLIUsageReader(
+            timeout: .seconds(5),
+            candidates: ["/bin/sleep"],
+            arguments: ["10"],
+        )
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return await Result { () async throws(UsageError) in try await reader.readUsage() }
+        }
+        let start = ContinuousClock.now
+        let result = await task.value
+        #expect(throws: UsageError.cancelled) {
+            try result.get()
+        }
+        #expect(ContinuousClock.now - start < .seconds(15))
+    }
+
+    @Test
+    func `cancelling a running read stops the child`() async {
+        let reader = AgyCLIUsageReader(
+            timeout: .seconds(20),
+            candidates: ["/bin/sleep"],
+            arguments: ["10"],
+        )
+        let task = Task { () async -> Result<UsageReport, UsageError> in
+            await Result { () async throws(UsageError) in try await reader.readUsage() }
+        }
+        try? await Task.sleep(for: .milliseconds(500))
+        let start = ContinuousClock.now
+        task.cancel()
+        let result = await task.value
+        #expect(throws: UsageError.cancelled) {
+            try result.get()
+        }
+        #expect(ContinuousClock.now - start < .seconds(5))
+    }
+
+    @Test
     func `keeps the UsageReading contract the fake is held to`() async {
         await UsageReadingContract.check(AgyCLIUsageReader(timeout: Self.timeout))
     }

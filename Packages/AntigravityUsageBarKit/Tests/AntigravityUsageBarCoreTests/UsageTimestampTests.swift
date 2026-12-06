@@ -2,7 +2,7 @@ import AntigravityUsageBarCore
 import Foundation
 import Testing
 
-/// `resets_at` arrives with six fractional digits, or none, and a `+00:00` offset.
+/// A timestamp may arrive with six fractional digits, or none, and a `Z` or `+00:00` offset.
 /// `ISO8601DateFormatter`'s `.withFractionalSeconds` is documented for milliseconds only,
 /// so the parser is Core's own and every shape it must accept is pinned here.
 @Suite("UsageTimestamp")
@@ -19,7 +19,7 @@ struct UsageTimestampTests {
         ("2026-09-30T21:00:00+09:00", 0.0),
         ("2026-09-30T07:30:00-04:30", 0.0),
     ])
-    func `parses every shape the endpoint sends`(text: String, fraction: Double) throws {
+    func `parses every shape a producer sends`(text: String, fraction: Double) throws {
         let date = try #require(UsageTimestamp.date(from: text))
         let expected = Self.noonUTC.addingTimeInterval(fraction)
         #expect(abs(date.timeIntervalSince(expected)) < 0.000001, "\(text) → \(date)")

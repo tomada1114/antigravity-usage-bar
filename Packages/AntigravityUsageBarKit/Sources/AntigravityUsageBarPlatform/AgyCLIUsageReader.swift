@@ -4,6 +4,7 @@ import os
 
 /// What running the command came to.
 private enum Outcome: Sendable {
+    case cancelledBeforeLaunch
     case finished(UsageReport)
     case launchFailed
     case timedOut
@@ -14,9 +15,8 @@ private enum Outcome: Sendable {
 /// It runs `agy usage --json` from the first of
 /// ``AntigravityUsageBarCore/AgyCLI/candidatePaths(home:)`` that is executable, and hands
 /// back the exit status, standard output, and standard error untouched; what they mean is
-/// ``AntigravityUsageBarCore/UsageReport/snapshot()``'s decision. The App Sandbox is off
-/// for this (`docs/architecture/adr/0004-agy-usage-data-source.md`): a sandboxed app
-/// cannot run an executable from the user's home folder.
+/// ``AntigravityUsageBarCore/UsageReport/snapshot()``'s decision
+/// (`docs/architecture/adr/0004-agy-usage-data-source.md`).
 ///
 /// Translation only: no executable becomes ``AntigravityUsageBarCore/UsageError/cliNotFound``,
 /// a failed launch ``AntigravityUsageBarCore/UsageError/cliFailed(status:)`` with a `nil`
@@ -46,16 +46,34 @@ public struct AgyCLIUsageReader: UsageReading {
     }
 
     /// Runs `process` to completion, or terminates it after `timeout` seconds.
-    private static func run(_ process: Process, timeout: TimeInterval) -> Outcome {
+    ///
+    /// `cancelled` is held while launching, and by the cancellation handler while it
+    /// terminates: `Process.terminate()` raises an exception for a child not yet launched,
+    /// so the handler terminates only a running child, and a launch after a cancellation
+    /// never starts.
+    private static func run(
+        _ process: Process,
+        timeout: TimeInterval,
+        cancelled: OSAllocatedUnfairLock<Bool>,
+    ) -> Outcome {
         let output = Pipe()
         let errorOutput = Pipe()
         process.standardInput = FileHandle.nullDevice
         process.standardOutput = output
         process.standardError = errorOutput
-        do {
-            try process.run()
-        } catch {
-            return .launchFailed
+        let launch: Outcome? = cancelled.withLock { isCancelled in
+            if isCancelled {
+                return .cancelledBeforeLaunch
+            }
+            do {
+                try process.run()
+                return nil
+            } catch {
+                return .launchFailed
+            }
+        }
+        if let launch {
+            return launch
         }
         let timedOut = OSAllocatedUnfairLock(initialState: false)
         let watchdog = DispatchWorkItem {
@@ -100,21 +118,34 @@ public struct AgyCLIUsageReader: UsageReading {
         process.executableURL = URL(fileURLWithPath: path)
         process.arguments = arguments
         let timeoutSeconds = timeout / .seconds(1)
+        let cancelled = OSAllocatedUnfairLock(initialState: false)
         let outcome = await withTaskCancellationHandler {
             // `Process` blocks until the child exits, so it runs on a Dispatch thread
             // rather than on the cooperative pool Swift concurrency shares with the app.
             await withCheckedContinuation { continuation in
                 DispatchQueue.global(qos: .utility).async {
-                    continuation.resume(returning: Self.run(process, timeout: timeoutSeconds))
+                    continuation.resume(returning: Self.run(
+                        process,
+                        timeout: timeoutSeconds,
+                        cancelled: cancelled,
+                    ))
                 }
             }
         } onCancel: {
-            process.terminate()
+            cancelled.withLock { isCancelled in
+                isCancelled = true
+                if process.isRunning {
+                    process.terminate()
+                }
+            }
         }
         if Task.isCancelled {
             throw .cancelled
         }
         switch outcome {
+        case .cancelledBeforeLaunch:
+            throw .cancelled
+
         case .launchFailed:
             throw .cliFailed(status: nil)
 
