@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `agy usage --json`
 - A "Show in Menu Bar" choice in the menu that switches the badge between the Gemini
   weekly and five-hour usage, starting on weekly at every launch
+- An app icon: a white quota gauge around an upward arrow on a blue-violet rounded
+  square
 
 ### Removed
 
